@@ -1,0 +1,177 @@
+/*
+  Design tokens — grounded in the physical world of a shul:
+  Jerusalem stone, brass/menorah fittings, tekhelet blue, parchment,
+  and the warm glow of the ner tamid. Avoids generic AI-cliché palettes
+  (cream+terracotta, near-black+neon, broadsheet hairlines).
+
+  Type system:
+  - Display: "Fraunces" — a serif with carved, inscriptional weight,
+    echoing stone lettering, used sparingly for headings.
+  - Body: "Source Sans 3" — a calm, humanist sans for readability.
+  - Data/utility: "IBM Plex Mono" — tabular numerals for zmanim times,
+    since times are data and deserve a data typeface.
+
+  Signature element: a recurring arch motif (echoing the shape of an
+  Aron Kodesh / sanctuary entrance) used as a section divider and
+  hero frame — architectural, not decorative.
+*/
+
+:root {
+  /* Color */
+  --color-parchment: #FAF6EC;      /* page background */
+  --color-stone: #E7DCC3;          /* alt section background, Jerusalem stone */
+  --color-ink: #2B2620;            /* body text */
+  --color-tekhelet: #223A5E;       /* deep blue, primary — tallit thread */
+  --color-tekhelet-dark: #17283F;  /* hover/active state */
+  --color-brass: #A97D3D;          /* accent — menorah/fittings */
+  --color-brass-light: #C89A5C;    /* lighter accent, hover highlights */
+  --color-ner: #E8A33D;            /* warm glow accent, sparing use only */
+  --color-line: #D8CBA9;           /* hairline dividers on parchment */
+
+  /* Type */
+  --font-display: "Fraunces", Georgia, serif;
+  --font-body: "Source Sans 3", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-data: "IBM Plex Mono", ui-monospace, monospace;
+
+  --text-xs: 0.8rem;
+  --text-sm: 0.9375rem;
+  --text-base: 1.0625rem;
+  --text-lg: 1.3rem;
+  --text-xl: 1.75rem;
+  --text-2xl: 2.5rem;
+  --text-3xl: 3.5rem;
+
+  /* Spacing */
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 1.5rem;
+  --space-4: 2.5rem;
+  --space-5: 4rem;
+  --space-6: 6rem;
+
+  /* Layout */
+  --content-width: 1120px;
+  --radius: 4px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--color-parchment);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.15;
+  margin: 0 0 var(--space-2);
+  color: var(--color-tekhelet-dark);
+}
+
+h1 { font-size: var(--text-3xl); }
+h2 { font-size: var(--text-2xl); }
+h3 { font-size: var(--text-lg); }
+
+p {
+  margin: 0 0 var(--space-2);
+  max-width: 65ch;
+}
+
+a {
+  color: var(--color-tekhelet);
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--color-brass);
+  outline-offset: 2px;
+}
+
+.container {
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding: 0 var(--space-3);
+}
+
+.section {
+  padding: var(--space-5) 0;
+}
+
+.section--stone {
+  background: var(--color-stone);
+}
+
+.eyebrow {
+  font-family: var(--font-data);
+  font-size: var(--text-xs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-brass);
+  margin-bottom: var(--space-1);
+  display: inline-block;
+}
+
+.btn {
+  display: inline-block;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: var(--text-sm);
+  padding: 0.8em 1.6em;
+  border-radius: var(--radius);
+  text-decoration: none;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn--primary {
+  background: var(--color-tekhelet);
+  color: var(--color-parchment);
+}
+.btn--primary:hover {
+  background: var(--color-tekhelet-dark);
+}
+
+.btn--brass {
+  background: var(--color-brass);
+  color: var(--color-parchment);
+}
+.btn--brass:hover {
+  background: var(--color-brass-light);
+}
+
+.btn--outline {
+  background: transparent;
+  border-color: var(--color-tekhelet);
+  color: var(--color-tekhelet);
+}
+.btn--outline:hover {
+  background: var(--color-tekhelet);
+  color: var(--color-parchment);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { animation: none !important; transition: none !important; }
+}
+
+@media (max-width: 720px) {
+  :root {
+    --text-3xl: 2.4rem;
+    --text-2xl: 1.85rem;
+  }
+  .section { padding: var(--space-4) 0; }
+}

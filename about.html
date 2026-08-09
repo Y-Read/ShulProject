@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>About | Beis Hamedrash of Flatbush (BMF)</title>
+  <meta name="description" content="History, hanhagah, and membership information for Beis Hamedrash of Flatbush." />
+  <link rel="stylesheet" href="/src/css/tokens.css" />
+  <link rel="stylesheet" href="/src/css/layout.css" />
+  <link rel="stylesheet" href="/src/css/about.css" />
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+
+  <main>
+    <section class="section page-header">
+      <div class="container">
+        <span class="eyebrow">About</span>
+        <h1>Our Shul</h1>
+        <p class="page-header__lede">
+          <!-- PHASE 3: this block becomes admin-editable via the Pages
+               DynamoDB table (section key: "about-intro") -->
+          Beis Hamedrash of Flatbush has served the Flatbush community
+          as a makom Torah and tefillah for generations, under the
+          hanhagah of <strong>Harav Avrom Lawrence, shlita</strong>.
+        </p>
+      </div>
+    </section>
+
+    <section class="section section--stone">
+      <div class="container">
+        <h2>Our History</h2>
+        <p>
+          <!-- PHASE 3: admin-editable, section key: "about-history" -->
+          Replace this paragraph with BMF's founding story, key
+          milestones, and how the kehillah has grown over the years
+          under its roshei yeshiva and rabbanim.
+        </p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <h2>Hanhagah</h2>
+        <div class="leaders">
+          <!-- PHASE 3: this grid becomes admin-editable, one entry per
+               clergy/leadership member, section key: "about-leadership" -->
+          <article class="leader-card">
+            <h3>Harav Avrom Lawrence</h3>
+            <p class="leader-card__role">Rav, shlita</p>
+            <p>Short bio goes here — background, semicha, tenure as Rav, and areas of hasmacha or focus.</p>
+          </article>
+          <article class="leader-card">
+            <h3>Name</h3>
+            <p class="leader-card__role">President</p>
+            <p>Short bio goes here.</p>
+          </article>
+          <article class="leader-card">
+            <h3>Name</h3>
+            <p class="leader-card__role">Gabbai</p>
+            <p>Short bio goes here.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--stone">
+      <div class="container contact-grid">
+        <div>
+          <h2>Visit Us</h2>
+          <p>123 Main Street<br />Flatbush, Brooklyn, NY</p>
+          <p>Parking available on-site and along Main Street.</p>
+        </div>
+        <div>
+          <h2>Contact</h2>
+          <p>(555) 555-0100<br />office@bmfshul.org</p>
+        </div>
+        <div>
+          <h2>Membership</h2>
+          <p>Interested in becoming part of our kehillah? Reach out to the office to learn about membership and get connected.</p>
+          <a href="mailto:office@bmfshul.org" class="btn btn--brass">Inquire About Membership</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer" class="site-footer"></footer>
+
+  <script type="module" src="/src/js/layout.js"></script>
+</body>
+</html>
