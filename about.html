@@ -17,12 +17,10 @@
       <div class="container">
         <span class="eyebrow">About</span>
         <h1>Our Shul</h1>
-        <p class="page-header__lede">
-          <!-- PHASE 3: this block becomes admin-editable via the Pages
-               DynamoDB table (section key: "about-intro") -->
+        <p class="page-header__lede" data-section-key="about-intro">
           Beis Hamedrash of Flatbush has served the Flatbush community
           as a makom Torah and tefillah for generations, under the
-          hanhagah of <strong>Harav Avrom Lawrence, shlita</strong>.
+          hanhagah of Harav Avrom Lawrence, shlita.
         </p>
       </div>
     </section>
@@ -30,8 +28,7 @@
     <section class="section section--stone">
       <div class="container">
         <h2>Our History</h2>
-        <p>
-          <!-- PHASE 3: admin-editable, section key: "about-history" -->
+        <p data-section-key="about-history">
           Replace this paragraph with BMF's founding story, key
           milestones, and how the kehillah has grown over the years
           under its roshei yeshiva and rabbanim.
@@ -43,8 +40,11 @@
       <div class="container">
         <h2>Hanhagah</h2>
         <div class="leaders">
-          <!-- PHASE 3: this grid becomes admin-editable, one entry per
-               clergy/leadership member, section key: "about-leadership" -->
+          <!-- Structured content (repeatable cards) — not wired to the
+               Pages text editor in this pass. A proper admin UI for
+               adding/editing/removing leadership entries individually
+               would be a good next enhancement; for now, edit this
+               markup directly. -->
           <article class="leader-card">
             <h3>Harav Avrom Lawrence</h3>
             <p class="leader-card__role">Rav, shlita</p>
@@ -87,5 +87,6 @@
   <footer id="site-footer" class="site-footer"></footer>
 
   <script type="module" src="/src/js/layout.js"></script>
+  <script type="module" src="/src/js/pages-content.js"></script>
 </body>
 </html>

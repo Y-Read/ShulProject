@@ -1,32 +1,102 @@
-# Beis Hamedrash of Flatbush (BMF) — Website
+# Beis Hamedrash of Flatbush (BMF) - Website
 
-## Phase 1 status: static shell — done
+## Status
 
-- Vite multi-page project (no framework — plain HTML/CSS/JS)
-- Shared nav + footer injected via `src/js/layout.js`, so every page
-  shares one source of truth for the header/footer markup
-- Design system in `src/css/tokens.css` — colors, type, spacing tokens
-- Home (`index.html`) and About (`about.html`) are built out with real
-  content structure (placeholder copy, ready to swap for the shul's
-  actual text)
-- Zmanim, Events, Donations, and Admin pages exist as lightweight
-  placeholders so nav links resolve — each notes which phase wires it up
+- **Phase 1** (static shell) - done
+- **Phase 2** (zmanim & schedule) - done
+- **Phase 3** (admin panel & data-driven content) - done, this section
 
-## Running locally
+## Running the full stack locally
+
+Three moving pieces need to be running together: LocalStack (fake AWS),
+the local API server (wraps the Lambda-shaped functions), and Vite
+(the frontend).
+
+### 1. Start LocalStack
+
+```bash
+docker compose up -d
+./setup-localstack.sh
+```
+
+This creates the `Events`, `Pages`, and `AdminUsers` DynamoDB tables,
+the S3 hosting bucket, Route 53 zone, and SES identity, all inside
+LocalStack's free Community edition.
+
+### 2. Seed an admin login (one-time)
+
+```bash
+AWS_ENDPOINT_URL=http://localhost:4566 npm run seed:admin -- you@bmfshul.org somepassword
+```
+
+### 3. Install dependencies (first time only)
 
 ```bash
 npm install
+```
+
+### 4. Run the site + API together
+
+```bash
+AWS_ENDPOINT_URL=http://localhost:4566 npm run dev:full
+```
+
+This runs Vite (`localhost:3000`) and the local API server
+(`localhost:4000`) side by side. Or run them separately in two
+terminals if you'd rather see their logs apart:
+
+```bash
+AWS_ENDPOINT_URL=http://localhost:4566 npm run dev:api
 npm run dev
 ```
 
-Opens at `http://localhost:3000`. Pages:
-- `/index.html` — Home
-- `/about.html` — About
-- `/zmanim.html` — placeholder (Phase 2)
-- `/events.html` — placeholder (Phase 3)
-- `/nashei.html` — built out, static content (structure ready for Phase 3 admin editing)
-- `/donations.html` — placeholder (Phase 4)
-- `/admin.html` — placeholder (Phase 3), not linked from public nav
+## Pages
+
+- `/index.html` - Home
+- `/about.html` - About (intro/history sections are admin-editable; Hanhagah stays static HTML for now, see note below)
+- `/zmanim.html` - live zmanim + weekly schedule, computed client-side
+- `/events.html` - live events list, reads from the `Events` table
+- `/nashei.html` - intro/committee sections admin-editable, events list filtered to "nashei" category
+- `/donations.html` - placeholder (Phase 4 - ShulCloud link/embed)
+- `/admin.html` - login + Events/Pages editor, **not linked from public nav**
+
+## Admin panel (`/admin.html`)
+
+Log in with the credentials you seeded above. From the dashboard you can:
+- Create, edit, and delete events (title, date, time, category, description)
+- Edit the plain-text content sections listed below
+
+**Editable content sections:** `about-intro`, `about-history`,
+`nashei-intro`, `nashei-committee`.
+
+**Not yet editable via the admin panel:** the Hanhagah/Leadership cards
+on the About page are structured (repeatable name/role/bio entries),
+not a single text block, so they're excluded from the simple
+text-editor mechanism on purpose - editing them means changing the
+markup directly in `about.html`. A proper repeatable-fields editor for
+this would be a good follow-up.
+
+**Nashei event filtering:** any event whose category contains "nashei"
+(case-insensitive) automatically shows up on the Nashei page's events
+section too, in addition to the main Events page. Use a category like
+"Nashei Shiur" or "Nashei Event" when creating one.
+
+## Architecture note: local dev vs. production
+
+`functions/*.js` contain the actual business logic (Events/Pages CRUD,
+login) as plain async functions, each also wrapped in a `handler`
+export shaped for API Gateway + Lambda. Locally, `server/local-server.js`
+is a thin Express wrapper that calls those same functions directly over
+plain HTTP - this exists only because API Gateway isn't available on
+LocalStack's free Community tier, not because the logic differs. In
+production, the same `functions/*.js` files deploy as real Lambdas
+behind real API Gateway, with `AWS_ENDPOINT_URL` unset so `functions/lib/db.js`
+talks to real DynamoDB instead of LocalStack.
+
+`functions/` and `server/` each have their own `package.json` with
+`"type": "commonjs"` - this overrides the root `package.json`'s
+`"type": "module"` (needed for Vite's ESM frontend code) just for
+those subtrees, since the backend code uses `require`/`module.exports`.
 
 ## Build for deploy
 
@@ -34,18 +104,12 @@ Opens at `http://localhost:3000`. Pages:
 npm run build
 ```
 
-Outputs to `dist/`.
+Outputs to `dist/`. Note: this only builds the static frontend - the
+Lambda functions in `functions/` deploy separately (see project plan
+for the Phase 5 API Gateway + real-AWS deployment steps).
 
-## What's next (Phase 2)
+## What's next (Phase 4)
 
-Wire `@hebcal/core` into `zmanim.html` for client-side zmanim
-calculation. Needs the shul's coordinates and halachic offsets
-(candle lighting minutes, Mincha-before-shkia rule, etc.) — confirm
-with the rabbi/gabbai before hardcoding any config.
-
-## Notes on content marked for Phase 3
-
-In `about.html`, sections are commented with the `Pages` DynamoDB
-section key they'll eventually read from (e.g. `about-history`,
-`about-leadership`). For now the content is static HTML — swap it
-directly until the admin panel and Lambda CRUD functions exist.
+Donations page - fund descriptions plus a link/embed to the shul's
+ShulCloud-hosted donation page. Needs the ShulCloud subdomain/embed
+code from whoever manages the shul's ShulCloud account.

@@ -4,23 +4,91 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Zmanim & Schedule | Beis Hamedrash of Flatbush (BMF)</title>
+  <meta name="description" content="Daily zmanim and the davening schedule for Beis Hamedrash of Flatbush." />
   <link rel="stylesheet" href="/src/css/tokens.css" />
   <link rel="stylesheet" href="/src/css/layout.css" />
-  <link rel="stylesheet" href="/src/css/placeholder.css" />
+  <link rel="stylesheet" href="/src/css/zmanim.css" />
 </head>
 <body>
   <header id="site-header" class="site-header"></header>
 
   <main>
-    <section class="section placeholder">
+    <section class="section page-header">
       <div class="container">
-        <span class="eyebrow">Coming in Phase 2</span>
-        <h1>Zmanim &amp; Schedule</h1>
-        <p>
-          This page will show live, location-accurate zmanim computed
-          client-side with <code>@hebcal/core</code>, plus the shul's
-          davening schedule derived from those times and the shul's
-          configured offsets.
+        <span class="eyebrow">Zmanim &amp; Schedule</span>
+        <h1 id="zmanim-date-heading">Today's Zmanim</h1>
+        <p class="page-header__lede">
+          Calculated for BMF's location. Times are approximate —
+          candle lighting and other halachic deadlines should always
+          be treated with a margin of caution.
+        </p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <dl id="zmanim-grid" class="zmanim-grid" aria-live="polite">
+          <!-- populated by src/js/zmanim-page.js -->
+        </dl>
+      </div>
+    </section>
+
+    <section class="section section--stone">
+      <div class="container">
+        <h2>Weekly Davening Schedule</h2>
+        <p class="schedule-note" id="weekday-range-note"></p>
+        <p class="schedule-note">
+          Weekday Mincha/Maariv is set once per week, using the latest
+          sunset among that week's Sunday–Thursday days, rounded up
+          to the next 5 minutes, minus 20 minutes. After Thursday
+          night Maariv, this table shifts to show next week.
+        </p>
+        <div class="table-wrap">
+          <table class="schedule-table" id="weekday-schedule-table">
+            <thead>
+              <tr>
+                <th scope="col">Day</th>
+                <th scope="col">Shacharis</th>
+                <th scope="col">Mincha</th>
+                <th scope="col">Maariv</th>
+              </tr>
+            </thead>
+            <tbody><!-- populated by src/js/zmanim-page.js --></tbody>
+          </table>
+        </div>
+
+        <h3 class="friday-heading">Erev Shabbos</h3>
+        <div class="table-wrap">
+          <table class="schedule-table" id="friday-schedule-table">
+            <thead>
+              <tr>
+                <th scope="col">Shacharis</th>
+                <th scope="col">Licht Bentchen</th>
+                <th scope="col">Mincha</th>
+              </tr>
+            </thead>
+            <tbody><!-- populated by src/js/zmanim-page.js --></tbody>
+          </table>
+        </div>
+        <p class="schedule-note" id="friday-season-note"></p>
+
+        <h3 class="friday-heading">Shabbos</h3>
+        <div class="table-wrap">
+          <table class="schedule-table" id="shabbos-schedule-table">
+            <thead>
+              <tr>
+                <th scope="col">Shacharis</th>
+                <th scope="col">Mincha (early)</th>
+                <th scope="col">Mincha (late)</th>
+                <th scope="col">End of Shabbos</th>
+              </tr>
+            </thead>
+            <tbody><!-- populated by src/js/zmanim-page.js --></tbody>
+          </table>
+        </div>
+        <p class="schedule-note" id="shabbos-season-note"></p>
+        <p class="schedule-note">
+          End of Shabbos is 50 minutes after shkia.
         </p>
       </div>
     </section>
@@ -29,5 +97,6 @@
   <footer id="site-footer" class="site-footer"></footer>
 
   <script type="module" src="/src/js/layout.js"></script>
+  <script type="module" src="/src/js/zmanim-page.js"></script>
 </body>
 </html>

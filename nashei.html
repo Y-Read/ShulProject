@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/src/css/tokens.css" />
   <link rel="stylesheet" href="/src/css/layout.css" />
   <link rel="stylesheet" href="/src/css/about.css" />
+  <link rel="stylesheet" href="/src/css/events.css" />
 </head>
 <body>
   <header id="site-header" class="site-header"></header>
@@ -17,45 +18,27 @@
       <div class="container">
         <span class="eyebrow">Nashei</span>
         <h1>Nashei of BMF</h1>
-        <p class="page-header__lede">
-          <!-- PHASE 3: admin-editable, section key: "nashei-intro" -->
-          A home for the women of our kehillah to grow in Torah,
-          friendship, and chesed — through shiurim, chaburos, and
-          programs throughout the year.
+        <p class="page-header__lede" data-section-key="nashei-intro">
+          A home for the women of our kehillah to connect through
+          events and simchas throughout the year.
         </p>
       </div>
     </section>
 
     <section class="section section--stone">
       <div class="container">
-        <h2>Shiurim &amp; Programs</h2>
-        <div class="leaders">
-          <!-- PHASE 3: this grid becomes admin-editable via the
-               Events/Pages tables, section key: "nashei-programs" -->
-          <article class="leader-card">
-            <h3>Weekly Parsha Shiur</h3>
-            <p class="leader-card__role">Sundays</p>
-            <p>Details on time, location, and maggid shiur go here.</p>
-          </article>
-          <article class="leader-card">
-            <h3>Chaburah</h3>
-            <p class="leader-card__role">Weeknights</p>
-            <p>Details on the current sefer/topic and schedule go here.</p>
-          </article>
-          <article class="leader-card">
-            <h3>Rosh Chodesh Program</h3>
-            <p class="leader-card__role">Monthly</p>
-            <p>Details on the monthly Nashei gathering go here.</p>
-          </article>
+        <h2>Events &amp; Simchas</h2>
+        <div id="nashei-events-list" class="events-list">
+          <p class="schedule-note">Loading events&hellip;</p>
         </div>
+        <a href="/events.html" class="btn btn--outline">View All Events</a>
       </div>
     </section>
 
     <section class="section">
       <div class="container">
         <h2>Nashei Committee</h2>
-        <p>
-          <!-- PHASE 3: admin-editable, section key: "nashei-committee" -->
+        <p data-section-key="nashei-committee">
           Replace this paragraph with the names and roles of the Nashei
           committee, and the Rebbetzin's involvement if applicable.
         </p>
@@ -81,5 +64,13 @@
   <footer id="site-footer" class="site-footer"></footer>
 
   <script type="module" src="/src/js/layout.js"></script>
+  <script type="module" src="/src/js/pages-content.js"></script>
+  <script type="module">
+    import { renderEventsList } from "/src/js/events-list.js";
+    renderEventsList(document.getElementById("nashei-events-list"), {
+      categoryFilter: "nashei",
+      emptyMessage: "No Nashei events posted yet — check back soon.",
+    });
+  </script>
 </body>
 </html>

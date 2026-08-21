@@ -4,23 +4,31 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Events | Beis Hamedrash of Flatbush (BMF)</title>
+  <meta name="description" content="Upcoming events, shiurim, and simchas at Beis Hamedrash of Flatbush." />
   <link rel="stylesheet" href="/src/css/tokens.css" />
   <link rel="stylesheet" href="/src/css/layout.css" />
-  <link rel="stylesheet" href="/src/css/placeholder.css" />
+  <link rel="stylesheet" href="/src/css/events.css" />
 </head>
 <body>
   <header id="site-header" class="site-header"></header>
 
   <main>
-    <section class="section placeholder">
+    <section class="section page-header">
       <div class="container">
-        <span class="eyebrow">Coming in Phase 3</span>
+        <span class="eyebrow">Events</span>
         <h1>Events &amp; Celebrations</h1>
-        <p>
-          This page will list upcoming events pulled live from the
-          <code>Events</code> DynamoDB table, editable through the admin
-          panel with no rebuild required.
+        <p class="page-header__lede">
+          Shiurim, kiddushim, Yom Tov programming, and simchas —
+          updated by the office as they're scheduled.
         </p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div id="events-list" class="events-list">
+          <p class="schedule-note">Loading events&hellip;</p>
+        </div>
       </div>
     </section>
   </main>
@@ -28,5 +36,9 @@
   <footer id="site-footer" class="site-footer"></footer>
 
   <script type="module" src="/src/js/layout.js"></script>
+  <script type="module">
+    import { renderEventsList } from "/src/js/events-list.js";
+    renderEventsList(document.getElementById("events-list"));
+  </script>
 </body>
 </html>

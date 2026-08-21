@@ -1,0 +1,18 @@
+version: "3.8"
+
+services:
+  localstack:
+    container_name: shul-localstack
+    image: localstack/localstack:latest
+    ports:
+      - "4566:4566"      # Edge port - all AWS APIs go through this
+      - "4510-4559:4510-4559"  # External service port range (Lambda etc.)
+    environment:
+      - SERVICES=s3,lambda,dynamodb,route53,ses,iam,sts,logs,cloudwatch
+      - DEBUG=1
+      - PERSISTENCE=1              # keep data between restarts
+      - LAMBDA_EXECUTOR=docker
+      - DOCKER_HOST=unix:///var/run/docker.sock
+    volumes:
+      - "./localstack-data:/var/lib/localstack"
+      - "/var/run/docker.sock:/var/run/docker.sock"
