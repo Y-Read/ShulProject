@@ -1,0 +1,15 @@
+.donate-hero {
+  min-height: 40vh;
+  display: flex;
+  align-items: center;
+}
+
+.donate-hero .container {
+  max-width: 640px;
+}
+
+.donate-cta {
+  margin-top: var(--space-3);
+  font-size: var(--text-lg);
+  padding: 0.9em 2em;
+}

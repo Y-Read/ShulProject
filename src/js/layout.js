@@ -30,7 +30,7 @@ function renderHeader() {
   return `
     <div class="container nav">
       <a href="/index.html" class="nav__brand">
-        <span class="nav__brand-mark" aria-hidden="true"></span>
+        <img src="/logo.png" alt="Beis Hamedrash of Flatbush logo" class="nav__brand-mark" />
         <span class="nav__brand-text">
           Beis Hamedrash of Flatbush
           <span class="nav__brand-sub">BMF</span>

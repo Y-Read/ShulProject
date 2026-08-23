@@ -72,43 +72,41 @@ Write-Step "Creating S3 bucket for static site hosting..."
 lstk aws s3 mb s3://shul-website 2>&1 | Out-Null
 lstk aws s3 website s3://shul-website --index-document index.html --error-document error.html
 
-$bucketPolicy = @'
-{
-  "Version": "2012-10-17",
-  "Statement": [{
-    "Sid": "PublicReadGetObject",
-    "Effect": "Allow",
-    "Principal": "*",
-    "Action": "s3:GetObject",
-    "Resource": "arn:aws:s3:::shul-website/*"
-  }]
-}
-'@
-$policyPath = Join-Path $env:TEMP "bmf-bucket-policy.json"
-$bucketPolicy | Out-File -Encoding utf8 -FilePath $policyPath
-lstk aws s3api put-bucket-policy --bucket shul-website --policy "file://$policyPath"
-Remove-Item $policyPath -ErrorAction SilentlyContinue
+# Passed inline (not via a temp file) deliberately: Out-File -Encoding
+# utf8 on Windows PowerShell writes a UTF-8 BOM by default, which lands
+# before the opening brace and makes AWS's JSON parser reject the
+# policy with "first byte must be an opening brace". Inner quotes are
+# backslash-escaped for the same reason as the DynamoDB calls below -
+# PowerShell can strip plain embedded double-quotes when passing args
+# to a native executable.
+$bucketPolicyJson = '{\"Version\":\"2012-10-17\",\"Statement\":[{\"Sid\":\"PublicReadGetObject\",\"Effect\":\"Allow\",\"Principal\":\"*\",\"Action\":\"s3:GetObject\",\"Resource\":\"arn:aws:s3:::shul-website/*\"}]}'
+lstk aws s3api put-bucket-policy --bucket shul-website --policy $bucketPolicyJson
 
 # --- DynamoDB tables ---
+# NOTE: JSON args use backslash-escaped inner quotes (\"..\") rather
+# than bare double quotes. Windows PowerShell can strip plain embedded
+# double-quotes when reconstructing the command line for a native exe
+# (here, the real aws CLI underneath lstk) - AWS's own docs recommend
+# this exact backslash-escaping workaround for PowerShell users.
 Write-Step "Creating DynamoDB table: Events..."
 lstk aws dynamodb create-table `
     --table-name Events `
-    --attribute-definitions AttributeName=eventId,AttributeType=S `
-    --key-schema AttributeName=eventId,KeyType=HASH `
+    --attribute-definitions '[{\"AttributeName\":\"eventId\",\"AttributeType\":\"S\"}]' `
+    --key-schema '[{\"AttributeName\":\"eventId\",\"KeyType\":\"HASH\"}]' `
     --billing-mode PAY_PER_REQUEST | Out-Null
 
 Write-Step "Creating DynamoDB table: Pages..."
 lstk aws dynamodb create-table `
     --table-name Pages `
-    --attribute-definitions AttributeName=sectionKey,AttributeType=S `
-    --key-schema AttributeName=sectionKey,KeyType=HASH `
+    --attribute-definitions '[{\"AttributeName\":\"sectionKey\",\"AttributeType\":\"S\"}]' `
+    --key-schema '[{\"AttributeName\":\"sectionKey\",\"KeyType\":\"HASH\"}]' `
     --billing-mode PAY_PER_REQUEST | Out-Null
 
 Write-Step "Creating DynamoDB table: AdminUsers..."
 lstk aws dynamodb create-table `
     --table-name AdminUsers `
-    --attribute-definitions AttributeName=email,AttributeType=S `
-    --key-schema AttributeName=email,KeyType=HASH `
+    --attribute-definitions '[{\"AttributeName\":\"email\",\"AttributeType\":\"S\"}]' `
+    --key-schema '[{\"AttributeName\":\"email\",\"KeyType\":\"HASH\"}]' `
     --billing-mode PAY_PER_REQUEST | Out-Null
 
 # --- Route 53 ---

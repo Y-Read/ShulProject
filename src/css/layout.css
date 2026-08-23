@@ -39,19 +39,11 @@
 }
 
 .nav__brand-mark {
-  width: 28px;
-  height: 28px;
-  border-radius: 50% 50% 50% 0;
-  background: var(--color-tekhelet);
-  position: relative;
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
   flex-shrink: 0;
-}
-.nav__brand-mark::after {
-  content: "";
-  position: absolute;
-  inset: 6px;
-  border-radius: 50%;
-  background: var(--color-ner);
+  border-radius: 4px;
 }
 
 .nav__links {
