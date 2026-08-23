@@ -14,39 +14,52 @@ the local API server (wraps the Lambda-shaped functions), and Vite
 
 ### 1. Start LocalStack
 
-```bash
-docker compose up -d
-./setup-localstack.sh
+```powershell
+lstk start
+powershell -ExecutionPolicy Bypass -File .\setup-localstack.ps1
 ```
 
 This creates the `Events`, `Pages`, and `AdminUsers` DynamoDB tables,
 the S3 hosting bucket, Route 53 zone, and SES identity, all inside
-LocalStack's free Community edition.
+LocalStack's free Community edition. The script uses `lstk aws ...`
+(lstk's built-in proxy to the host `aws` CLI, with endpoint/credentials
+already configured since you're logged in) — you still need the
+official AWS CLI installed (`aws --version`), lstk proxies to it
+rather than replacing it.
+
+*(`docker-compose.yml` and `setup-localstack.sh` also exist for
+anyone not using lstk — same result via `docker compose up -d` +
+bash. The `lstk`/`.ps1` combo is the one to use here.)*
 
 ### 2. Seed an admin login (one-time)
 
-```bash
-AWS_ENDPOINT_URL=http://localhost:4566 npm run seed:admin -- you@bmfshul.org somepassword
+```powershell
+$env:AWS_ENDPOINT_URL = "http://localhost:4566"
+npm run seed:admin -- you@bmfshul.org somepassword
 ```
 
 ### 3. Install dependencies (first time only)
 
-```bash
+```powershell
 npm install
 ```
 
 ### 4. Run the site + API together
 
-```bash
-AWS_ENDPOINT_URL=http://localhost:4566 npm run dev:full
+```powershell
+$env:AWS_ENDPOINT_URL = "http://localhost:4566"
+npm run dev:full
 ```
 
 This runs Vite (`localhost:3000`) and the local API server
 (`localhost:4000`) side by side. Or run them separately in two
 terminals if you'd rather see their logs apart:
 
-```bash
-AWS_ENDPOINT_URL=http://localhost:4566 npm run dev:api
+```powershell
+$env:AWS_ENDPOINT_URL = "http://localhost:4566"
+npm run dev:api
+```
+```powershell
 npm run dev
 ```
 
@@ -100,7 +113,7 @@ those subtrees, since the backend code uses `require`/`module.exports`.
 
 ## Build for deploy
 
-```bash
+```powershell
 npm run build
 ```
 
