@@ -1,12 +1,15 @@
 /*
-  Design tokens — grounded in the physical world of a shul:
-  Jerusalem stone, brass/menorah fittings, tekhelet blue, parchment,
-  and the warm glow of the ner tamid. Avoids generic AI-cliché palettes
-  (cream+terracotta, near-black+neon, broadsheet hairlines).
+  Design tokens — a blue-and-white identity for BMF: crisp white
+  grounds, tekhelet (tallit-thread) blue as the primary color, and a
+  brighter royal-blue accent for highlights and interactive states.
+  Avoids generic AI-cliché palettes (cream+terracotta, near-black+
+  neon, broadsheet hairlines) by keeping the blues distinct in value
+  (deep navy vs. a genuinely brighter accent blue) rather than two
+  shades that blur together.
 
   Type system:
   - Display: "Fraunces" — a serif with carved, inscriptional weight,
-    echoing stone lettering, used sparingly for headings.
+    used sparingly for headings.
   - Body: "Source Sans 3" — a calm, humanist sans for readability.
   - Data/utility: "IBM Plex Mono" — tabular numerals for zmanim times,
     since times are data and deserve a data typeface.
@@ -18,15 +21,14 @@
 
 :root {
   /* Color */
-  --color-parchment: #FAF6EC;      /* page background */
-  --color-stone: #E7DCC3;          /* alt section background, Jerusalem stone */
-  --color-ink: #2B2620;            /* body text */
-  --color-tekhelet: #223A5E;       /* deep blue, primary — tallit thread */
-  --color-tekhelet-dark: #17283F;  /* hover/active state */
-  --color-brass: #A97D3D;          /* accent — menorah/fittings */
-  --color-brass-light: #C89A5C;    /* lighter accent, hover highlights */
-  --color-ner: #E8A33D;            /* warm glow accent, sparing use only */
-  --color-line: #D8CBA9;           /* hairline dividers on parchment */
+  --color-parchment: #FFFFFF;      /* page background */
+  --color-stone: #EAF1F9;          /* alt section background, pale blue */
+  --color-ink: #1C2B3A;            /* body text, deep blue-black */
+  --color-tekhelet: #1E4C8A;       /* primary blue — tallit thread */
+  --color-tekhelet-dark: #123363;  /* hover/active state */
+  --color-brass: #2E7DD1;          /* accent — brighter royal blue */
+  --color-brass-light: #5B9FE0;    /* lighter accent, hover highlights */
+  --color-line: #D3E3F2;           /* hairline dividers on white */
 
   /* Type */
   --font-display: "Fraunces", Georgia, serif;

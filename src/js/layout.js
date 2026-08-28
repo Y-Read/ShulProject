@@ -53,8 +53,8 @@ function renderFooter() {
       <div>
         <p class="footer__name">Beis Hamedrash of Flatbush</p>
         <p class="footer__meta">Harav Avrom Lawrence, Rav</p>
-        <p class="footer__meta">123 Main Street · Flatbush, Brooklyn, NY</p>
-        <p class="footer__meta">(555) 555-0100 · office@bmfshul.org</p>
+        <p class="footer__meta">1485 East 29th St · Brooklyn, NY 11229</p>
+        <p class="footer__meta">347-871-4517 · bmfshul@bmfshul.org</p>
       </div>
       <nav class="footer__links" aria-label="Footer">
         ${NAV_LINKS.map(({ href, label }) => `<a href="${href}">${label}</a>`).join("")}
