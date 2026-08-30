@@ -39,10 +39,10 @@
         <h2>Weekly Davening Schedule</h2>
         <p class="schedule-note" id="weekday-range-note"></p>
         <p class="schedule-note">
-          Weekday Mincha/Maariv is set once per week, using the latest
-          sunset among that week's Sunday–Thursday days, rounded up
-          to the next 5 minutes, minus 20 minutes. After Thursday
-          night Maariv, this table shifts to show next week.
+          Weekday Mincha/Maariv is set once per week based on that
+          week's sunset times, and a separate Late Maariv is offered
+          for those davening later. After Thursday night Maariv, this
+          table shifts to show next week.
         </p>
         <div class="table-wrap">
           <table class="schedule-table" id="weekday-schedule-table">
@@ -52,6 +52,7 @@
                 <th scope="col">Shacharis</th>
                 <th scope="col">Mincha</th>
                 <th scope="col">Maariv</th>
+                <th scope="col">Late Maariv</th>
               </tr>
             </thead>
             <tbody><!-- populated by src/js/zmanim-page.js --></tbody>
@@ -89,7 +90,7 @@
         </div>
         <p class="schedule-note" id="shabbos-season-note"></p>
         <p class="schedule-note">
-          End of Shabbos is 50 minutes after shkia.
+          End of Shabbos is shown based on that week's shkia.
         </p>
       </div>
     </section>

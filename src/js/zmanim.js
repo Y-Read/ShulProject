@@ -1,68 +1,37 @@
 /**
  * Zmanim & schedule calculation for BMF, computed client-side with
- * @hebcal/core. No backend call — see project plan §3.3 for why this
- * approach was chosen over a Lambda-based one.
+ * @hebcal/core, driven by admin-configurable rows in the
+ * ScheduleRules table (see functions/schedule-rules.js and
+ * functions/seed-schedule-rules.js for the schema and defaults).
  *
- * SCHEDULE RULES (confirmed with shul, Aug 2026 — reconfirm with the
- * Rav/gabbai before relying on this in production; halachic offsets
- * are their call, not a technical one):
+ * Every timed service — weekday Shacharis, weekday Mincha/Maariv, the
+ * late weekday Maariv, Friday licht bentchen/Mincha, Shabbos
+ * Shacharis/Mincha (early+late), and end-of-Shabbos — is a separate
+ * row with its own time definition (fixed, or an offset formula) and
+ * its own effective timeframe (always / a Gregorian date range / a
+ * Hebrew-month range). Admins edit all of this from the admin panel;
+ * nothing here is hardcoded anymore except the fallback used if a
+ * rule is somehow missing.
  *
- *  Shacharis (weekday):
- *    Sunday             8:00 AM
- *    Monday, Thursday   6:55 AM
- *    Tuesday, Wednesday, Friday   7:00 AM
- *
- *  Mincha (Sun–Thu): one fixed time for the week — take the LATEST
- *    sunset among that week's Sun–Thu days, round it UP to the next
- *    5-minute mark (never down — this keeps a small halachic margin
- *    and avoids ambiguity when our shkia estimate is close to a
- *    rounding boundary), then subtract 20 minutes.
- *  Maariv (Sun–Thu): 15 minutes after that week's Mincha time.
- *
- *  Friday:
- *    Licht bentchen (candle lighting): 18 minutes before shkia.
- *    Mincha (non-summer): 10 minutes AFTER licht bentchen
- *      (i.e. 8 minutes before shkia — derived from candle lighting,
- *      not directly from shkia).
- *    Mincha (summer — Memorial Day through Labor Day, US civil
- *      calendar; NOT the same summer window used for Shabbos below):
- *      fixed 7:00 PM.
- *
- *  Shabbos day:
- *    Shacharis: 8:30 AM (year-round).
- *    Mincha (early): fixed 1:45 PM year-round.
- *    Mincha (late, non-summer): 1 hour 20 minutes before the end of Shabbos.
- *    Mincha (late, summer — Iyar through Av): fixed 6:00 PM.
- *    End of Shabbos (Motzei Shabbos): 50 minutes after Saturday's shkia
- *      (used for the non-summer late-Mincha calculation and displayed
- *      year-round regardless of season).
- *
- *  Sunday Mincha/Maariv uses the same weekly Sun–Thu time described
- *  above (it's already one of the five weekdays in that calculation).
- *
- *  DISPLAY SHIFT: once Thursday night Maariv has passed (in the shul's
- *  own local time, not the visitor's browser time zone), the Sun–Thu
- *  weekday table shown on the site shifts forward to display next
- *  week's schedule, since that week's weekday davening is finished.
- *  Friday/Shabbos sections are unaffected — they always reflect the
- *  actual current/upcoming Friday and Shabbos.
+ * RULE RESOLUTION: for a given service + day-of-week + date, if more
+ * than one rule matches (e.g. a "summer" override plus a year-round
+ * default), the one with a specific (non-"always") effective window
+ * wins. This is how e.g. Friday Mincha's summer/winter split works
+ * without any special-cased logic here.
  */
 
-import { GeoLocation, Zmanim, HDate, months } from "@hebcal/core";
+import { GeoLocation, Zmanim, HDate } from "@hebcal/core";
 
 export const SHUL_NAME = "Beis Hamedrash of Flatbush";
 export const SHUL_LAT = 40.614636;
 export const SHUL_LON = -73.945195;
 export const SHUL_TZID = "America/New_York";
 
-const WEEKDAY_SHACHARIS = {
-  0: "8:00 AM", // Sunday
-  1: "6:55 AM", // Monday
-  2: "7:00 AM", // Tuesday
-  3: "7:00 AM", // Wednesday
-  4: "6:55 AM", // Thursday
-  5: "7:00 AM", // Friday
-};
+const API_BASE = "/api";
+
+// ---------------------------------------------------------------
+// Low-level hebcal / date helpers
+// ---------------------------------------------------------------
 
 function getGeoLocation() {
   return new GeoLocation(SHUL_NAME, SHUL_LAT, SHUL_LON, 0, SHUL_TZID);
@@ -89,14 +58,28 @@ function minutesSinceMidnight(date) {
 function formatMinutesAsClockTime(totalMinutes) {
   const normalized = ((totalMinutes % 1440) + 1440) % 1440;
   const h24 = Math.floor(normalized / 60);
-  const m = normalized % 60;
+  const m = Math.round(normalized % 60);
   const period = h24 >= 12 ? "PM" : "AM";
   const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
   return `${h12}:${String(m).padStart(2, "0")} ${period}`;
 }
 
-function roundUpToNearest5(minutes) {
-  return Math.ceil(minutes / 5) * 5;
+/** Parses a "9:30 PM"-style string (as stored on "fixed" rules) into
+ *  minutes-since-midnight. */
+function parseClockTimeToMinutes(timeStr) {
+  const m = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec((timeStr || "").trim());
+  if (!m) return null;
+  let h = parseInt(m[1], 10) % 12;
+  const min = parseInt(m[2], 10);
+  if (/PM/i.test(m[3])) h += 12;
+  return h * 60 + min;
+}
+
+function applyRounding(minutes, roundToMinutes, direction) {
+  if (!roundToMinutes) return minutes;
+  if (direction === "up") return Math.ceil(minutes / roundToMinutes) * roundToMinutes;
+  if (direction === "down") return Math.floor(minutes / roundToMinutes) * roundToMinutes;
+  return Math.round(minutes / roundToMinutes) * roundToMinutes;
 }
 
 export function formatTime(date) {
@@ -107,20 +90,18 @@ export function formatTime(date) {
   });
 }
 
-/** Rosh Chodesh Iyar through the end of Av (i.e. until Rosh Chodesh
- *  Elul). Nisan–Elul month numbers (1–6) are fixed regardless of leap
- *  year, so this comparison is safe year-round. */
-export function isSummerSeason(date) {
-  const hd = new HDate(date);
-  const month = hd.getMonth();
-  return month >= months.IYYAR && month <= months.AV;
+export function getSundayOfWeek(date) {
+  const d = new Date(date);
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - d.getDay());
+  return d;
 }
 
 /** Current weekday index (0=Sun..6=Sat) and minutes-since-midnight,
  *  both read in the SHUL's local time zone — not the visitor's
- *  browser time zone. Used only for the Thursday-night display-shift
- *  decision below; day-of-week here must reflect the shul's own
- *  wall clock regardless of where the site is being viewed from. */
+ *  browser time zone. Used for the Thursday-night display-shift
+ *  decision; day-of-week here must reflect the shul's own wall clock
+ *  regardless of where the site is being viewed from. */
 function getShulLocalNow(date) {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: SHUL_TZID,
@@ -138,49 +119,11 @@ function getShulLocalNow(date) {
   return { weekdayIndex, minutesSinceMidnight: hour * 60 + minute };
 }
 
-function getLastMondayOfMay(year) {
-  const d = new Date(year, 4, 31); // May 31
-  const day = d.getDay(); // 0=Sun..6=Sat
-  const diff = (day - 1 + 7) % 7; // days back to the most recent Monday
-  d.setDate(d.getDate() - diff);
-  return d;
-}
-
-function getFirstMondayOfSeptember(year) {
-  const d = new Date(year, 8, 1); // Sept 1
-  const day = d.getDay();
-  const diff = (8 - day) % 7; // days forward to the next Monday (0 if already Monday)
-  d.setDate(d.getDate() + diff);
-  return d;
-}
-
-/** Friday Mincha's summer window uses the US civil calendar (Memorial
- *  Day through Labor Day), NOT the Hebrew-month window used for
- *  Shabbos late Mincha (see isSummerSeason above) — these two "summer"
- *  definitions are intentionally different and independently
- *  configured, per the shul's own rules for each. */
-export function isFridayMinchaSummerSeason(date) {
-  const year = date.getFullYear();
-  const memorialDay = getLastMondayOfMay(year);
-  const laborDay = getFirstMondayOfSeptember(year);
-  return date >= memorialDay && date <= laborDay;
-}
-
-export function getSundayOfWeek(date) {
-  const d = new Date(date);
-  d.setHours(0, 0, 0, 0);
-  d.setDate(d.getDate() - d.getDay());
-  return d;
-}
-
 /** Latest Sun–Thu sunset (as minutes-since-midnight) for the week
- *  containing `date`, used to set one fixed weekday Mincha/Maariv time.
- *
- *  Logs raw per-day values to the console — useful for checking
- *  rounding-boundary cases (a day whose shkia falls very close to a
- *  5-minute mark) against this library's actual precision. */
-function getLatestWeekdayShkiaMinutes(date) {
-  const sunday = getSundayOfWeek(date);
+ *  starting at `sunday`. Logs raw per-day values to the console when
+ *  window.__BMF_ZMANIM_DEBUG__ is set — useful for checking
+ *  rounding-boundary cases against this library's actual precision. */
+function getLatestWeekdayShkiaMinutes(sunday) {
   let latest = null;
   let latestDay = null;
   const raw = [];
@@ -197,12 +140,7 @@ function getLatestWeekdayShkiaMinutes(date) {
   }
   if (typeof window !== "undefined" && window.__BMF_ZMANIM_DEBUG__) {
     console.table(raw);
-    const roundedUp = roundUpToNearest5(latest);
-    console.log(
-      `Latest: ${latestDay} = ${latest.toFixed(3)} min ` +
-        `(rounds up to: ${roundedUp}, ` +
-        `${(roundedUp - latest).toFixed(3)} min of headroom above raw shkia)`
-    );
+    console.log(`Latest weekday shkia: ${latestDay} = ${latest.toFixed(3)} min`);
   }
   return latest;
 }
@@ -210,16 +148,133 @@ function getLatestWeekdayShkiaMinutes(date) {
 function formatWeekdayRangeLabel(sunday) {
   const thursday = new Date(sunday);
   thursday.setDate(thursday.getDate() + 4);
-  const fmt = (d) =>
-    d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  return `${fmt(sunday)}–${fmt(thursday)}`;
+  const fmt = (d) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return `${fmt(sunday)}\u2013${fmt(thursday)}`;
 }
+
+// ---------------------------------------------------------------
+// Schedule rules: fetching + effective-window matching + evaluation
+// ---------------------------------------------------------------
+
+let rulesCache = null;
+let rulesCachePromise = null;
+
+/** Fetches all schedule rules from the API, cached for the page's
+ *  lifetime (call clearScheduleRulesCache() if you need a fresh copy,
+ *  e.g. right after saving a rule in the admin panel). */
+export async function fetchScheduleRules() {
+  if (rulesCache) return rulesCache;
+  if (!rulesCachePromise) {
+    rulesCachePromise = fetch(`${API_BASE}/schedule-rules`)
+      .then((res) => {
+        if (!res.ok) throw new Error(`Failed to load schedule rules (${res.status})`);
+        return res.json();
+      })
+      .then((data) => {
+        rulesCache = data.rules || [];
+        return rulesCache;
+      });
+  }
+  return rulesCachePromise;
+}
+
+export function clearScheduleRulesCache() {
+  rulesCache = null;
+  rulesCachePromise = null;
+}
+
+function isRuleEffective(rule, date) {
+  const eff = rule.effective || { type: "always" };
+  if (eff.type === "gregorian") {
+    const year = date.getFullYear();
+    const start = new Date(year, eff.startMonth - 1, eff.startDay, 0, 0, 0, 0);
+    const end = new Date(year, eff.endMonth - 1, eff.endDay, 23, 59, 59, 999);
+    return start <= end ? date >= start && date <= end : date >= start || date <= end;
+  }
+  if (eff.type === "hebrew") {
+    const month = new HDate(date).getMonth();
+    return month >= eff.startHebrewMonth && month <= eff.endHebrewMonth;
+  }
+  return true; // "always"
+}
+
+/** Picks the best-matching rule for a service on a given day/date.
+ *  A rule with a specific (non-"always") effective window is
+ *  preferred over an "always" fallback when both match. */
+function resolveRule(rules, service, dow, date) {
+  const candidates = rules.filter(
+    (r) =>
+      r.service === service &&
+      Array.isArray(r.daysOfWeek) &&
+      r.daysOfWeek.includes(dow) &&
+      isRuleEffective(r, date)
+  );
+  if (candidates.length === 0) return null;
+  const specific = candidates.find((r) => (r.effective && r.effective.type) !== "always");
+  return specific || candidates[0];
+}
+
+/** Evaluates a single rule to minutes-since-midnight for `date`.
+ *  `rules` is passed through for computeTypes that depend on another
+ *  rule's resolved value (e.g. Friday Mincha's "offsetCandleLighting"
+ *  depends on that same Friday's candlelighting rule). */
+function evaluateRuleMinutes(rule, date, rules) {
+  switch (rule.computeType) {
+    case "fixed":
+      return parseClockTimeToMinutes(rule.fixedTime);
+
+    case "offsetShkia": {
+      const shkia = minutesSinceMidnight(getZmanim(date).sunset());
+      return applyRounding(shkia + (rule.offsetMinutes || 0), rule.roundToMinutes, rule.roundDirection);
+    }
+
+    case "offsetCandleLighting": {
+      const clRule = resolveRule(rules, "candlelighting", date.getDay(), date);
+      const clMinutes = clRule
+        ? evaluateRuleMinutes(clRule, date, rules)
+        : minutesSinceMidnight(getZmanim(date).sunsetOffset(-18, true)); // fallback if missing
+      return applyRounding(clMinutes + (rule.offsetMinutes || 0), rule.roundToMinutes, rule.roundDirection);
+    }
+
+    case "offsetEndOfShabbos": {
+      const eosRule = resolveRule(rules, "endOfShabbos", date.getDay(), date);
+      const eosMinutes = eosRule
+        ? evaluateRuleMinutes(eosRule, date, rules)
+        : minutesSinceMidnight(getZmanim(date).sunset()) + 50; // fallback if missing
+      return applyRounding(eosMinutes + (rule.offsetMinutes || 0), rule.roundToMinutes, rule.roundDirection);
+    }
+
+    case "offsetLatestWeekdayShkia": {
+      const sunday = getSundayOfWeek(date);
+      const latest = getLatestWeekdayShkiaMinutes(sunday);
+      const rounded = applyRounding(latest, rule.roundToMinutes, rule.roundDirection);
+      return rounded + (rule.offsetMinutes || 0);
+    }
+
+    default:
+      return null;
+  }
+}
+
+/** Public helper: resolves + evaluates a service for one specific day,
+ *  returning a formatted time string, or `fallback` if no rule matches. */
+function resolveTimeString(rules, service, date, fallback = "TBD") {
+  const rule = resolveRule(rules, service, date.getDay(), date);
+  if (!rule) return fallback;
+  const minutes = evaluateRuleMinutes(rule, date, rules);
+  if (minutes === null || Number.isNaN(minutes)) return fallback;
+  return formatMinutesAsClockTime(minutes);
+}
+
+// ---------------------------------------------------------------
+// Weekly schedule assembly
+// ---------------------------------------------------------------
 
 /** Decides which week's Sun–Thu schedule the weekday table should
  *  show right now: the current week, unless Thursday night Maariv
  *  (shul-local time) has already passed, in which case it shifts to
  *  next week's Sunday. */
-function getWeekdayDisplaySunday(date) {
+function getWeekdayDisplaySunday(date, rules) {
   const thisWeekSunday = getSundayOfWeek(date);
   const nextWeekSunday = new Date(thisWeekSunday);
   nextWeekSunday.setDate(nextWeekSunday.getDate() + 7);
@@ -227,61 +282,65 @@ function getWeekdayDisplaySunday(date) {
   const { weekdayIndex, minutesSinceMidnight: nowMinutes } = getShulLocalNow(date);
 
   if (weekdayIndex >= 5) {
-    // Friday or Saturday — this week's weekday davening is over.
-    return nextWeekSunday;
+    return nextWeekSunday; // Friday or Saturday — this week's weekday davening is over
   }
 
   if (weekdayIndex === 4) {
     // Thursday — compare against this week's own Thursday Maariv time.
-    const latestShkiaMinutes = getLatestWeekdayShkiaMinutes(date);
-    const minchaMinutes = roundUpToNearest5(latestShkiaMinutes) - 20;
-    const maarivMinutes = minchaMinutes + 15;
-    if (nowMinutes >= maarivMinutes) {
-      return nextWeekSunday;
+    const thursday = new Date(thisWeekSunday);
+    thursday.setDate(thursday.getDate() + 4);
+    const rule = resolveRule(rules, "mincha-maariv", 4, thursday);
+    if (rule) {
+      const minchaMinutes = evaluateRuleMinutes(rule, thursday, rules);
+      const maarivMinutes = minchaMinutes + (rule.maarivOffsetMinutes || 0);
+      if (nowMinutes >= maarivMinutes) return nextWeekSunday;
     }
   }
 
   return thisWeekSunday; // Sun/Mon/Tue/Wed, or Thu before Maariv
 }
 
-/** Full weekly schedule. The weekday (Sun–Thu) table reflects
- *  getWeekdayDisplaySunday's shift; Friday/Shabbos always reflect the
+const WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"];
+
+/** Full weekly schedule. The weekday (Sun–Thu) table reflects the
+ *  Thursday-night display shift; Friday/Shabbos always reflect the
  *  actual current week containing `date`. */
-export function getWeeklySchedule(date) {
-  const weekdaySunday = getWeekdayDisplaySunday(date);
-  const latestShkiaMinutes = getLatestWeekdayShkiaMinutes(weekdaySunday);
-  const minchaMinutes = roundUpToNearest5(latestShkiaMinutes) - 20;
-  const maarivMinutes = minchaMinutes + 15;
-  const weekdayMincha = formatMinutesAsClockTime(minchaMinutes);
-  const weekdayMaariv = formatMinutesAsClockTime(maarivMinutes);
+export async function getWeeklySchedule(date) {
+  const rules = await fetchScheduleRules();
+
+  const weekdaySunday = getWeekdayDisplaySunday(date, rules);
+  const days = [0, 1, 2, 3, 4].map((dow) => {
+    const dayDate = new Date(weekdaySunday);
+    dayDate.setDate(dayDate.getDate() + dow);
+
+    const minchaRule = resolveRule(rules, "mincha-maariv", dow, dayDate);
+    const minchaMinutes = minchaRule ? evaluateRuleMinutes(minchaRule, dayDate, rules) : null;
+    const maarivMinutes =
+      minchaMinutes !== null && minchaRule ? minchaMinutes + (minchaRule.maarivOffsetMinutes || 0) : null;
+
+    return {
+      day: WEEKDAY_NAMES[dow],
+      shacharis: resolveTimeString(rules, "shacharis", dayDate),
+      mincha: minchaMinutes !== null ? formatMinutesAsClockTime(minchaMinutes) : "TBD",
+      maariv: maarivMinutes !== null ? formatMinutesAsClockTime(maarivMinutes) : "TBD",
+      lateMaariv: resolveTimeString(rules, "lateMaariv", dayDate, null),
+    };
+  });
 
   const sunday = getSundayOfWeek(date); // actual current week — Friday/Shabbos only
   const friday = new Date(sunday);
   friday.setDate(friday.getDate() + 5);
-  const fridayZman = getZmanim(friday);
-
-  const candleLighting = fridayZman.sunsetOffset(-18, true);
-  const summer = isFridayMinchaSummerSeason(friday);
-  const fridayMincha = summer
-    ? "7:00 PM"
-    : formatMinutesAsClockTime(minutesSinceMidnight(candleLighting) + 10);
-
-  const days = [0, 1, 2, 3, 4].map((dow) => ({
-    day: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"][dow],
-    shacharis: WEEKDAY_SHACHARIS[dow],
-    mincha: weekdayMincha,
-    maariv: weekdayMaariv,
-  }));
-
-  // Shabbos day: late Mincha and end-of-Shabbos are both derived from
-  // Saturday's own shkia (not Friday's). Summer (Iyar-Av) overrides
-  // late Mincha to a fixed 6:00 PM; early Mincha stays 1:45 PM year-round.
   const saturday = new Date(sunday);
   saturday.setDate(saturday.getDate() + 6);
-  const saturdaySummer = isSummerSeason(saturday);
-  const saturdayShkiaMinutes = minutesSinceMidnight(getZmanim(saturday).sunset());
-  const endOfShabbosMinutes = saturdayShkiaMinutes + 50;
-  const minchaLateMinutes = endOfShabbosMinutes - 80; // 1hr20min before end of Shabbos
+
+  const candleLightingStr = resolveTimeString(rules, "candlelighting", friday);
+  const fridayMinchaRule = resolveRule(rules, "mincha", 5, friday);
+  const fridayMinchaIsSpecific =
+    !!fridayMinchaRule && (fridayMinchaRule.effective || {}).type !== "always";
+
+  const shabbosMinchaLateRule = resolveRule(rules, "mincha-late", 6, saturday);
+  const shabbosIsSpecific =
+    !!shabbosMinchaLateRule && (shabbosMinchaLateRule.effective || {}).type !== "always";
 
   const weekdayRangeLabel = formatWeekdayRangeLabel(weekdaySunday);
 
@@ -290,23 +349,24 @@ export function getWeeklySchedule(date) {
     weekdays: days,
     friday: {
       day: "Friday",
-      shacharis: WEEKDAY_SHACHARIS[5],
-      candleLighting: formatTime(candleLighting),
-      mincha: fridayMincha,
-      isSummerSchedule: summer,
+      shacharis: resolveTimeString(rules, "shacharis", friday),
+      candleLighting: candleLightingStr,
+      mincha: resolveTimeString(rules, "mincha", friday),
+      isSummerSchedule: fridayMinchaIsSpecific,
     },
     shabbos: {
-      shacharis: "8:30 AM",
-      minchaEarly: "1:45 PM",
-      minchaLate: saturdaySummer ? "6:00 PM" : formatMinutesAsClockTime(minchaLateMinutes),
-      endOfShabbos: formatMinutesAsClockTime(endOfShabbosMinutes),
-      isSummerSchedule: saturdaySummer,
+      shacharis: resolveTimeString(rules, "shacharis", saturday),
+      minchaEarly: resolveTimeString(rules, "mincha-early", saturday),
+      minchaLate: resolveTimeString(rules, "mincha-late", saturday),
+      endOfShabbos: resolveTimeString(rules, "endOfShabbos", saturday),
+      isSummerSchedule: shabbosIsSpecific,
     },
   };
 }
 
-/** "Today at a glance" — the standard set of daily zmanim, for the
- *  Zmanim page's daily view and the homepage snippet. */
+/** "Today at a glance" — the standard set of daily zmanim (raw hebcal
+ *  output, not admin-configurable — these are astronomical times, not
+ *  shul policy). Used on the Zmanim page's daily view. */
 export function getTodaysZmanim(date = new Date()) {
   const z = getZmanim(date);
   return {

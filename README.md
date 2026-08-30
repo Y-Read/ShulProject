@@ -31,11 +31,12 @@ rather than replacing it.
 anyone not using lstk — same result via `docker compose up -d` +
 bash. The `lstk`/`.ps1` combo is the one to use here.)*
 
-### 2. Seed an admin login (one-time)
+### 2. Seed an admin login and default schedule rules (one-time)
 
 ```powershell
 $env:AWS_ENDPOINT_URL = "http://localhost:4566"
 npm run seed:admin -- you@bmfshul.org somepassword
+npm run seed:schedule-rules
 ```
 
 ### 3. Install dependencies (first time only)
@@ -78,6 +79,7 @@ npm run dev
 Log in with the credentials you seeded above. From the dashboard you can:
 - Create, edit, and delete events (title, date, time, category, description)
 - Edit the plain-text content sections listed below
+- Add, edit, and delete Schedule Rules (see below) - every davening time on the Zmanim page
 
 **Editable content sections:** `about-intro`, `about-history`,
 `nashei-intro`, `nashei-committee`.
@@ -94,10 +96,48 @@ this would be a good follow-up.
 section too, in addition to the main Events page. Use a category like
 "Nashei Shiur" or "Nashei Event" when creating one.
 
+## Schedule Rules (the zmanim engine)
+
+Nothing on the Zmanim page is hardcoded anymore. Every davening time -
+weekday Shacharis, weekday Mincha/Maariv, the late weekday Maariv,
+Friday licht bentchen/Mincha, Shabbos Shacharis/Mincha (early+late),
+and end-of-Shabbos - is a row in the `ScheduleRules` table, edited from
+the admin panel.
+
+**Each rule has:**
+- **Which days** it applies to (Sun-Sat checkboxes)
+- **How the time is set** - a fixed time, or a formula: an offset (in
+  minutes, can be negative) from shkia, from that day's licht
+  bentchen, or from end-of-Shabbos, with optional rounding. The
+  weekday Mincha/Maariv pairing has its own formula (latest Sun-Thu
+  shkia, optionally rounded, plus an offset, with Maariv set some
+  number of minutes after Mincha).
+- **An effective timeframe** - always, a specific civil-calendar date
+  range (e.g. Memorial Day-Labor Day for Friday's summer Mincha), or a
+  specific Hebrew-month range (e.g. Iyar-Av for Shabbos's summer late
+  Mincha).
+
+**Resolution order:** when two rules could both apply on the same day
+(a seasonal override plus a year-round default, e.g. Friday Mincha has
+both a "Summer" rule with a specific date range and a "Default" rule
+that's always active), the one with a specific (non-"always")
+timeframe wins. This is why the seed data ships with pairs like
+`friday-mincha-summer` / `friday-mincha-default` rather than one rule
+with an if/else baked in - it's genuinely two separate, independently
+editable rows.
+
+**Seeding:** `npm run seed:schedule-rules` populates the table with
+the 13 default rules (matching the schedule as previously hardcoded,
+plus the new Late Weekday Maariv at 9:30 PM). Re-running it resets
+those specific rule IDs back to these defaults - don't rerun it after
+customizing rules in the admin panel, or your edits will be
+overwritten.
+
 ## Architecture note: local dev vs. production
 
-`functions/*.js` contain the actual business logic (Events/Pages CRUD,
-login) as plain async functions, each also wrapped in a `handler`
+`functions/*.js` contain the actual business logic (Events/Pages/
+Schedule Rules CRUD, login) as plain async functions, each also
+wrapped in a `handler`
 export shaped for API Gateway + Lambda. Locally, `server/local-server.js`
 is a thin Express wrapper that calls those same functions directly over
 plain HTTP - this exists only because API Gateway isn't available on

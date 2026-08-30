@@ -109,6 +109,185 @@
               <!-- populated by src/js/admin.js -->
             </div>
           </section>
+
+          <!-- SCHEDULE RULES -->
+          <section class="admin-block">
+            <h2>Schedule Rules</h2>
+            <p class="schedule-note">
+              Every davening time on the Zmanim page comes from a rule
+              here — either a fixed time, or a formula relative to
+              shkia/candle-lighting/end-of-Shabbos. Each rule also has
+              its own effective timeframe. When two rules could apply
+              on the same day (e.g. a summer override and a year-round
+              default), the more specific one wins.
+            </p>
+
+            <form id="rule-form" class="admin-form">
+              <input type="hidden" name="ruleId" />
+              <div class="admin-form__row">
+                <label>
+                  Label
+                  <input type="text" name="label" required placeholder="e.g. Friday Mincha - Summer" />
+                </label>
+                <label>
+                  Service
+                  <select name="service" required>
+                    <option value="shacharis">Shacharis</option>
+                    <option value="mincha-maariv">Weekday Mincha/Maariv</option>
+                    <option value="lateMaariv">Late Weekday Maariv</option>
+                    <option value="candlelighting">Licht Bentchen</option>
+                    <option value="mincha">Friday Mincha</option>
+                    <option value="mincha-early">Shabbos Mincha (Early)</option>
+                    <option value="mincha-late">Shabbos Mincha (Late)</option>
+                    <option value="endOfShabbos">End of Shabbos</option>
+                  </select>
+                </label>
+              </div>
+
+              <fieldset class="admin-fieldset">
+                <legend>Days this rule applies to</legend>
+                <div class="admin-checkbox-row">
+                  <label><input type="checkbox" name="daysOfWeek" value="0" /> Sun</label>
+                  <label><input type="checkbox" name="daysOfWeek" value="1" /> Mon</label>
+                  <label><input type="checkbox" name="daysOfWeek" value="2" /> Tue</label>
+                  <label><input type="checkbox" name="daysOfWeek" value="3" /> Wed</label>
+                  <label><input type="checkbox" name="daysOfWeek" value="4" /> Thu</label>
+                  <label><input type="checkbox" name="daysOfWeek" value="5" /> Fri</label>
+                  <label><input type="checkbox" name="daysOfWeek" value="6" /> Sat</label>
+                </div>
+              </fieldset>
+
+              <div class="admin-form__row">
+                <label>
+                  How the time is set
+                  <select name="computeType" id="rule-compute-type">
+                    <option value="fixed">Fixed time</option>
+                    <option value="offsetShkia">Offset from shkia</option>
+                    <option value="offsetCandleLighting">Offset from licht bentchen</option>
+                    <option value="offsetEndOfShabbos">Offset from end of Shabbos</option>
+                    <option value="offsetLatestWeekdayShkia">Weekly latest-shkia formula (Mincha/Maariv only)</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="admin-form__row" id="rule-fixed-fields">
+                <label>
+                  Fixed time
+                  <input type="text" name="fixedTime" placeholder="e.g. 9:30 PM" />
+                </label>
+              </div>
+
+              <div class="admin-form__row" id="rule-offset-fields" hidden>
+                <label>
+                  Offset (minutes, negative = earlier)
+                  <input type="number" name="offsetMinutes" placeholder="e.g. -20 or 10" />
+                </label>
+                <label>
+                  Round to nearest (minutes, optional)
+                  <input type="number" name="roundToMinutes" placeholder="e.g. 5" />
+                </label>
+                <label>
+                  Round direction
+                  <select name="roundDirection">
+                    <option value="">None</option>
+                    <option value="up">Up</option>
+                    <option value="down">Down</option>
+                    <option value="nearest">Nearest</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="admin-form__row" id="rule-maariv-offset-field" hidden>
+                <label>
+                  Maariv offset from Mincha (minutes)
+                  <input type="number" name="maarivOffsetMinutes" placeholder="e.g. 15" />
+                </label>
+              </div>
+
+              <div class="admin-form__row">
+                <label>
+                  Effective timeframe
+                  <select name="effectiveType" id="rule-effective-type">
+                    <option value="always">Always (year-round)</option>
+                    <option value="gregorian">Specific calendar dates</option>
+                    <option value="hebrew">Specific Hebrew months</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="admin-form__row" id="rule-gregorian-fields" hidden>
+                <label>
+                  Start (month/day)
+                  <input type="text" name="startMonth" placeholder="Month (1-12)" style="width:48%;display:inline-block" />
+                  <input type="text" name="startDay" placeholder="Day" style="width:48%;display:inline-block" />
+                </label>
+                <label>
+                  End (month/day)
+                  <input type="text" name="endMonth" placeholder="Month (1-12)" style="width:48%;display:inline-block" />
+                  <input type="text" name="endDay" placeholder="Day" style="width:48%;display:inline-block" />
+                </label>
+              </div>
+
+              <div class="admin-form__row" id="rule-hebrew-fields" hidden>
+                <label>
+                  Start Hebrew month
+                  <select name="startHebrewMonth">
+                    <option value="1">Nisan</option>
+                    <option value="2">Iyar</option>
+                    <option value="3">Sivan</option>
+                    <option value="4">Tamuz</option>
+                    <option value="5">Av</option>
+                    <option value="6">Elul</option>
+                    <option value="7">Tishrei</option>
+                    <option value="8">Cheshvan</option>
+                    <option value="9">Kislev</option>
+                    <option value="10">Teves</option>
+                    <option value="11">Shvat</option>
+                    <option value="12">Adar</option>
+                  </select>
+                </label>
+                <label>
+                  End Hebrew month
+                  <select name="endHebrewMonth">
+                    <option value="1">Nisan</option>
+                    <option value="2">Iyar</option>
+                    <option value="3">Sivan</option>
+                    <option value="4">Tamuz</option>
+                    <option value="5">Av</option>
+                    <option value="6">Elul</option>
+                    <option value="7">Tishrei</option>
+                    <option value="8">Cheshvan</option>
+                    <option value="9">Kislev</option>
+                    <option value="10">Teves</option>
+                    <option value="11">Shvat</option>
+                    <option value="12">Adar</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="admin-form__actions">
+                <button type="submit" class="btn btn--brass">Save Rule</button>
+                <button type="button" id="rule-form-cancel" class="btn btn--outline" hidden>Cancel Edit</button>
+              </div>
+              <p class="admin-error" id="rule-form-error" hidden></p>
+            </form>
+
+            <div class="table-wrap">
+              <table class="schedule-table" id="rules-admin-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Label</th>
+                    <th scope="col">Service</th>
+                    <th scope="col">Days</th>
+                    <th scope="col">Time Rule</th>
+                    <th scope="col">Effective</th>
+                    <th scope="col"></th>
+                  </tr>
+                </thead>
+                <tbody><!-- populated by src/js/admin.js --></tbody>
+              </table>
+            </div>
+          </section>
         </div>
 
       </div>

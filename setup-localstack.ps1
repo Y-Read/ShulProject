@@ -109,6 +109,13 @@ lstk aws dynamodb create-table `
     --key-schema '[{\"AttributeName\":\"email\",\"KeyType\":\"HASH\"}]' `
     --billing-mode PAY_PER_REQUEST | Out-Null
 
+Write-Step "Creating DynamoDB table: ScheduleRules..."
+lstk aws dynamodb create-table `
+    --table-name ScheduleRules `
+    --attribute-definitions '[{\"AttributeName\":\"ruleId\",\"AttributeType\":\"S\"}]' `
+    --key-schema '[{\"AttributeName\":\"ruleId\",\"KeyType\":\"HASH\"}]' `
+    --billing-mode PAY_PER_REQUEST | Out-Null
+
 # --- Route 53 ---
 Write-Step "Creating Route 53 hosted zone..."
 $callerRef = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds().ToString()

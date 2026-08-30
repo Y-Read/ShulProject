@@ -17,6 +17,7 @@ const cors = require("cors");
 const loginFn = require("../functions/login");
 const eventsFn = require("../functions/events");
 const pagesFn = require("../functions/pages");
+const scheduleRulesFn = require("../functions/schedule-rules");
 
 const app = express();
 app.use(cors());
@@ -66,6 +67,27 @@ app.get("/api/pages/:key", async (req, res) => {
 
 app.put("/api/pages/:key", async (req, res) => {
   const result = await pagesFn.updatePage(req.headers.authorization, req.params.key, req.body.content);
+  res.status(result.ok ? 200 : result.status).json(result.ok ? result : { error: result.error });
+});
+
+// --- Schedule Rules ---
+app.get("/api/schedule-rules", async (req, res) => {
+  const result = await scheduleRulesFn.listRules();
+  res.status(200).json(result);
+});
+
+app.post("/api/schedule-rules", async (req, res) => {
+  const result = await scheduleRulesFn.createRule(req.headers.authorization, req.body);
+  res.status(result.ok ? 200 : result.status).json(result.ok ? result : { error: result.error });
+});
+
+app.put("/api/schedule-rules/:id", async (req, res) => {
+  const result = await scheduleRulesFn.updateRule(req.headers.authorization, req.params.id, req.body);
+  res.status(result.ok ? 200 : result.status).json(result.ok ? result : { error: result.error });
+});
+
+app.delete("/api/schedule-rules/:id", async (req, res) => {
+  const result = await scheduleRulesFn.deleteRule(req.headers.authorization, req.params.id);
   res.status(result.ok ? 200 : result.status).json(result.ok ? result : { error: result.error });
 });
 

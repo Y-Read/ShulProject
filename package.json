@@ -8,6 +8,7 @@
     "dev:api": "node server/local-server.js",
     "dev:full": "concurrently -n vite,api -c blue,magenta \"npm run dev\" \"npm run dev:api\"",
     "seed:admin": "node functions/seed-admin.js",
+    "seed:schedule-rules": "node functions/seed-schedule-rules.js",
     "build": "vite build",
     "preview": "vite preview"
   },

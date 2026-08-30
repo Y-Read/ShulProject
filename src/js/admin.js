@@ -92,6 +92,7 @@ function enterDashboard() {
     `Signed in as ${sessionStorage.getItem(TOKEN_EMAIL_KEY)}`;
   loadEvents();
   loadPages();
+  loadRules();
 }
 
 // --- Events ---
@@ -247,6 +248,250 @@ async function savePageSection(key) {
   }
 }
 
+// --- Schedule Rules ---
+
+const HEBREW_MONTH_NAMES = {
+  1: "Nisan", 2: "Iyar", 3: "Sivan", 4: "Tamuz", 5: "Av", 6: "Elul",
+  7: "Tishrei", 8: "Cheshvan", 9: "Kislev", 10: "Teves", 11: "Shvat", 12: "Adar",
+};
+
+const SERVICE_LABELS = {
+  shacharis: "Shacharis",
+  "mincha-maariv": "Weekday Mincha/Maariv",
+  lateMaariv: "Late Weekday Maariv",
+  candlelighting: "Licht Bentchen",
+  mincha: "Friday Mincha",
+  "mincha-early": "Shabbos Mincha (Early)",
+  "mincha-late": "Shabbos Mincha (Late)",
+  endOfShabbos: "End of Shabbos",
+};
+
+const DAY_ABBR = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+let cachedRules = [];
+
+async function loadRules() {
+  const data = await apiFetch("/schedule-rules");
+  cachedRules = data.rules || [];
+  renderRulesTable();
+}
+
+function describeComputeType(rule) {
+  switch (rule.computeType) {
+    case "fixed":
+      return `Fixed: ${rule.fixedTime || "?"}`;
+    case "offsetShkia":
+      return `Shkia ${formatOffset(rule.offsetMinutes)}${describeRounding(rule)}`;
+    case "offsetCandleLighting":
+      return `Licht bentchen ${formatOffset(rule.offsetMinutes)}${describeRounding(rule)}`;
+    case "offsetEndOfShabbos":
+      return `End of Shabbos ${formatOffset(rule.offsetMinutes)}${describeRounding(rule)}`;
+    case "offsetLatestWeekdayShkia":
+      return `Latest weekday shkia${describeRounding(rule)} ${formatOffset(rule.offsetMinutes)}, Maariv +${rule.maarivOffsetMinutes ?? "?"}m`;
+    default:
+      return rule.computeType;
+  }
+}
+
+function formatOffset(mins) {
+  if (mins === null || mins === undefined) return "";
+  return mins >= 0 ? `+${mins}m` : `${mins}m`;
+}
+
+function describeRounding(rule) {
+  if (!rule.roundToMinutes) return "";
+  return ` (round ${rule.roundDirection || "nearest"} to ${rule.roundToMinutes}m)`;
+}
+
+function describeEffective(rule) {
+  const eff = rule.effective || { type: "always" };
+  if (eff.type === "gregorian") {
+    return `${eff.startMonth}/${eff.startDay} \u2013 ${eff.endMonth}/${eff.endDay}`;
+  }
+  if (eff.type === "hebrew") {
+    return `${HEBREW_MONTH_NAMES[eff.startHebrewMonth] || "?"} \u2013 ${HEBREW_MONTH_NAMES[eff.endHebrewMonth] || "?"}`;
+  }
+  return "Always";
+}
+
+function renderRulesTable() {
+  const tbody = document.querySelector("#rules-admin-table tbody");
+  tbody.innerHTML = cachedRules
+    .map(
+      (r) => `
+      <tr>
+        <td>${escapeHtml(r.label)}</td>
+        <td>${escapeHtml(SERVICE_LABELS[r.service] || r.service)}</td>
+        <td>${(r.daysOfWeek || []).map((d) => DAY_ABBR[d]).join(", ")}</td>
+        <td>${escapeHtml(describeComputeType(r))}</td>
+        <td>${escapeHtml(describeEffective(r))}</td>
+        <td class="admin-row-actions">
+          <button class="btn btn--outline admin-btn-sm" data-edit-rule="${r.ruleId}">Edit</button>
+          <button class="btn btn--outline admin-btn-sm" data-delete-rule="${r.ruleId}">Delete</button>
+        </td>
+      </tr>
+    `
+    )
+    .join("");
+
+  tbody.querySelectorAll("[data-edit-rule]").forEach((btn) => {
+    btn.addEventListener("click", () => startEditRule(btn.dataset.editRule));
+  });
+  tbody.querySelectorAll("[data-delete-rule]").forEach((btn) => {
+    btn.addEventListener("click", () => deleteRule(btn.dataset.deleteRule));
+  });
+}
+
+function updateRuleFormVisibility() {
+  const form = document.getElementById("rule-form");
+  const computeType = form.computeType.value;
+  const effectiveType = form.effectiveType.value;
+
+  document.getElementById("rule-fixed-fields").hidden = computeType !== "fixed";
+  document.getElementById("rule-offset-fields").hidden = computeType === "fixed";
+  document.getElementById("rule-maariv-offset-field").hidden =
+    computeType !== "offsetLatestWeekdayShkia";
+
+  document.getElementById("rule-gregorian-fields").hidden = effectiveType !== "gregorian";
+  document.getElementById("rule-hebrew-fields").hidden = effectiveType !== "hebrew";
+}
+
+function startEditRule(ruleId) {
+  const rule = cachedRules.find((r) => r.ruleId === ruleId);
+  if (!rule) return;
+  const form = document.getElementById("rule-form");
+
+  form.ruleId.value = rule.ruleId;
+  form.label.value = rule.label || "";
+  form.service.value = rule.service || "";
+
+  form.querySelectorAll('input[name="daysOfWeek"]').forEach((cb) => {
+    cb.checked = (rule.daysOfWeek || []).includes(Number(cb.value));
+  });
+
+  form.computeType.value = rule.computeType || "fixed";
+  form.fixedTime.value = rule.fixedTime || "";
+  form.offsetMinutes.value = rule.offsetMinutes ?? "";
+  form.roundToMinutes.value = rule.roundToMinutes ?? "";
+  form.roundDirection.value = rule.roundDirection || "";
+  form.maarivOffsetMinutes.value = rule.maarivOffsetMinutes ?? "";
+
+  const eff = rule.effective || { type: "always" };
+  form.effectiveType.value = eff.type || "always";
+  form.startMonth.value = eff.startMonth ?? "";
+  form.startDay.value = eff.startDay ?? "";
+  form.endMonth.value = eff.endMonth ?? "";
+  form.endDay.value = eff.endDay ?? "";
+  form.startHebrewMonth.value = eff.startHebrewMonth ?? "2";
+  form.endHebrewMonth.value = eff.endHebrewMonth ?? "5";
+
+  updateRuleFormVisibility();
+  document.getElementById("rule-form-cancel").hidden = false;
+  form.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function deleteRule(ruleId) {
+  if (!confirm("Delete this schedule rule?")) return;
+  try {
+    await apiFetch(`/schedule-rules/${ruleId}`, { method: "DELETE" });
+    await loadRules();
+  } catch (err) {
+    alert(`Failed to delete: ${err.message}`);
+  }
+}
+
+function resetRuleForm() {
+  const form = document.getElementById("rule-form");
+  form.reset();
+  form.ruleId.value = "";
+  document.getElementById("rule-form-cancel").hidden = true;
+  updateRuleFormVisibility();
+}
+
+function initRuleForm() {
+  const form = document.getElementById("rule-form");
+  const errorEl = document.getElementById("rule-form-error");
+
+  form.computeType.addEventListener("change", updateRuleFormVisibility);
+  form.effectiveType.addEventListener("change", updateRuleFormVisibility);
+  updateRuleFormVisibility();
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    errorEl.hidden = true;
+    const fd = new FormData(form);
+    const ruleId = fd.get("ruleId");
+
+    const daysOfWeek = Array.from(
+      form.querySelectorAll('input[name="daysOfWeek"]:checked')
+    ).map((cb) => Number(cb.value));
+
+    const computeType = fd.get("computeType");
+    const effectiveType = fd.get("effectiveType");
+
+    const payload = {
+      label: fd.get("label"),
+      service: fd.get("service"),
+      daysOfWeek,
+      computeType,
+      fixedTime: computeType === "fixed" ? fd.get("fixedTime") : null,
+      offsetMinutes:
+        computeType !== "fixed" && fd.get("offsetMinutes") !== ""
+          ? Number(fd.get("offsetMinutes"))
+          : null,
+      roundToMinutes: fd.get("roundToMinutes") !== "" ? Number(fd.get("roundToMinutes")) : null,
+      roundDirection: fd.get("roundDirection") || null,
+      maarivOffsetMinutes:
+        computeType === "offsetLatestWeekdayShkia" && fd.get("maarivOffsetMinutes") !== ""
+          ? Number(fd.get("maarivOffsetMinutes"))
+          : null,
+      effective:
+        effectiveType === "gregorian"
+          ? {
+              type: "gregorian",
+              startMonth: Number(fd.get("startMonth")),
+              startDay: Number(fd.get("startDay")),
+              endMonth: Number(fd.get("endMonth")),
+              endDay: Number(fd.get("endDay")),
+            }
+          : effectiveType === "hebrew"
+          ? {
+              type: "hebrew",
+              startHebrewMonth: Number(fd.get("startHebrewMonth")),
+              endHebrewMonth: Number(fd.get("endHebrewMonth")),
+            }
+          : { type: "always" },
+    };
+
+    if (daysOfWeek.length === 0) {
+      errorEl.textContent = "Select at least one day this rule applies to.";
+      errorEl.hidden = false;
+      return;
+    }
+
+    try {
+      if (ruleId) {
+        await apiFetch(`/schedule-rules/${ruleId}`, {
+          method: "PUT",
+          body: JSON.stringify(payload),
+        });
+      } else {
+        await apiFetch("/schedule-rules", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+      }
+      resetRuleForm();
+      await loadRules();
+    } catch (err) {
+      errorEl.textContent = err.message;
+      errorEl.hidden = false;
+    }
+  });
+
+  document.getElementById("rule-form-cancel").addEventListener("click", resetRuleForm);
+}
+
 // --- Utility ---
 
 function escapeHtml(str) {
@@ -258,6 +503,7 @@ function escapeHtml(str) {
 document.addEventListener("DOMContentLoaded", () => {
   initLogin();
   initEventForm();
+  initRuleForm();
   if (getToken()) {
     enterDashboard();
   } else {

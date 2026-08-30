@@ -49,6 +49,13 @@ awslocal dynamodb create-table \
   --key-schema AttributeName=email,KeyType=HASH \
   --billing-mode PAY_PER_REQUEST
 
+echo "== Creating DynamoDB table: ScheduleRules =="
+awslocal dynamodb create-table \
+  --table-name ScheduleRules \
+  --attribute-definitions AttributeName=ruleId,AttributeType=S \
+  --key-schema AttributeName=ruleId,KeyType=HASH \
+  --billing-mode PAY_PER_REQUEST
+
 echo "== Creating Route 53 hosted zone =="
 awslocal route53 create-hosted-zone \
   --name shul-website.local \

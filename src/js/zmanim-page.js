@@ -25,7 +25,7 @@ function renderTodaysZmanim() {
       day: "numeric",
       timeZone: SHUL_TZID,
     });
-    heading.textContent = `Today's Zmanim — ${dateStr}`;
+    heading.textContent = `Today's Zmanim \u2014 ${dateStr}`;
   }
 
   const grid = document.getElementById("zmanim-grid");
@@ -40,8 +40,17 @@ function renderTodaysZmanim() {
   ).join("");
 }
 
-function renderWeeklySchedule() {
-  const schedule = getWeeklySchedule(new Date());
+async function renderWeeklySchedule() {
+  let schedule;
+  try {
+    schedule = await getWeeklySchedule(new Date());
+  } catch (err) {
+    const container = document.querySelector(".section--stone .container");
+    if (container) {
+      container.innerHTML = `<p class="schedule-note">Schedule is temporarily unavailable (${err.message}). Please check back soon.</p>`;
+    }
+    return;
+  }
 
   const rangeNote = document.getElementById("weekday-range-note");
   if (rangeNote) {
@@ -58,6 +67,7 @@ function renderWeeklySchedule() {
           <td>${d.shacharis}</td>
           <td>${d.mincha}</td>
           <td>${d.maariv}</td>
+          <td>${d.lateMaariv || "\u2014"}</td>
         </tr>
       `
       )
@@ -75,11 +85,15 @@ function renderWeeklySchedule() {
     `;
   }
 
+  // Season-note wording is intentionally generic (not "Memorial Day
+  // through Labor Day" etc.) since the exact dates are now admin-
+  // editable in the Schedule Rules panel and could change at any time
+  // - hardcoding a specific range here would go stale.
   const seasonNote = document.getElementById("friday-season-note");
   if (seasonNote) {
     seasonNote.textContent = schedule.friday.isSummerSchedule
-      ? "Summer schedule (Memorial Day\u2013Labor Day): Friday Mincha is fixed at 7:00 PM."
-      : "Winter schedule: Friday Mincha is 10 minutes after licht bentchen.";
+      ? "Summer schedule currently in effect for Friday Mincha."
+      : "Standard schedule currently in effect for Friday Mincha.";
   }
 
   const shabbosBody = document.querySelector("#shabbos-schedule-table tbody");
@@ -97,8 +111,8 @@ function renderWeeklySchedule() {
   const shabbosSeasonNote = document.getElementById("shabbos-season-note");
   if (shabbosSeasonNote) {
     shabbosSeasonNote.textContent = schedule.shabbos.isSummerSchedule
-      ? "Summer schedule (Iyar–Av): late Mincha is fixed at 6:00 PM."
-      : "Winter schedule: late Mincha is 1 hour 20 minutes before the end of Shabbos.";
+      ? "Summer schedule currently in effect for Shabbos late Mincha."
+      : "Standard schedule currently in effect for Shabbos late Mincha.";
   }
 }
 
