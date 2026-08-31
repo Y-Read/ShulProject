@@ -39,7 +39,9 @@
   <script type="module" src="/src/js/layout.js"></script>
   <script type="module">
     import { renderEventsList } from "/src/js/events-list.js";
-    renderEventsList(document.getElementById("events-list"));
+    renderEventsList(document.getElementById("events-list"), {
+      audience: "exclude-nashei",
+    });
   </script>
 </body>
 </html>

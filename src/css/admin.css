@@ -124,6 +124,13 @@
   resize: vertical;
 }
 
+.admin-checkbox-inline {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 0.5rem !important;
+  font-weight: 500 !important;
+}
+
 .admin-fieldset {
   border: 1px solid var(--color-line);
   border-radius: var(--radius);

@@ -69,7 +69,11 @@
               <div class="admin-form__row">
                 <label>
                   Category
-                  <input type="text" name="category" placeholder="e.g. Shiur, Simcha, Nashei" />
+                  <input type="text" name="category" placeholder="e.g. Shiur, Simcha, Kiddush" />
+                </label>
+                <label class="admin-checkbox-inline">
+                  <input type="checkbox" name="audienceNashei" />
+                  Nashei event (shows on Nashei page only, not the main Events page)
                 </label>
               </div>
               <label>
@@ -90,6 +94,7 @@
                     <th scope="col">Date</th>
                     <th scope="col">Title</th>
                     <th scope="col">Category</th>
+                    <th scope="col">Nashei</th>
                     <th scope="col"></th>
                   </tr>
                 </thead>

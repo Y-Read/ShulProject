@@ -91,10 +91,11 @@ text-editor mechanism on purpose - editing them means changing the
 markup directly in `about.html`. A proper repeatable-fields editor for
 this would be a good follow-up.
 
-**Nashei event filtering:** any event whose category contains "nashei"
-(case-insensitive) automatically shows up on the Nashei page's events
-section too, in addition to the main Events page. Use a category like
-"Nashei Shiur" or "Nashei Event" when creating one.
+**Nashei events:** checking "Nashei event" on an event (a real flag,
+not a category-text match) makes it show up **only** on the Nashei
+page's events section - it's excluded from the main Events page
+entirely. Category is still a separate free-text field for display
+(e.g. "Shiur", "Kiddush") and doesn't affect where the event shows up.
 
 ## Schedule Rules (the zmanim engine)
 

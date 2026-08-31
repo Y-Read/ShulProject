@@ -23,7 +23,7 @@ async function createEvent(authHeader, data) {
   const admin = verifyToken(authHeader);
   if (!admin) return { ok: false, status: 401, error: "Unauthorized" };
 
-  const { title, date, time, category, description } = data || {};
+  const { title, date, time, category, description, audienceNashei } = data || {};
   if (!title || !date) {
     return { ok: false, status: 400, error: "title and date are required" };
   }
@@ -35,6 +35,7 @@ async function createEvent(authHeader, data) {
     time: time || "",
     category: category || "General",
     description: description || "",
+    audienceNashei: Boolean(audienceNashei),
     createdAt: new Date().toISOString(),
   };
 
@@ -48,7 +49,7 @@ async function updateEvent(authHeader, eventId, data) {
   if (!admin) return { ok: false, status: 401, error: "Unauthorized" };
   if (!eventId) return { ok: false, status: 400, error: "eventId is required" };
 
-  const fields = ["title", "date", "time", "category", "description"];
+  const fields = ["title", "date", "time", "category", "description", "audienceNashei"];
   const updates = [];
   const names = {};
   const values = {};

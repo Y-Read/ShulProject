@@ -18,6 +18,17 @@ function currentPath() {
   return path;
 }
 
+// Page-specific nav logos. Add an entry here for any other page that
+// should show a different mark than the main site logo; anything not
+// listed falls back to "/logo.png" with no extra class.
+const PAGE_LOGO_OVERRIDES = {
+  "/nashei.html": { src: "/logo-nashei.png", modifierClass: "nav__brand-mark--nashei" },
+};
+
+function getNavLogo() {
+  return PAGE_LOGO_OVERRIDES[currentPath()] || { src: "/logo.png", modifierClass: "" };
+}
+
 function renderHeader() {
   const active = currentPath();
   const links = NAV_LINKS.map(({ href, label }) => {
@@ -27,10 +38,12 @@ function renderHeader() {
     }>${label}</a>`;
   }).join("");
 
+  const logo = getNavLogo();
+
   return `
     <div class="container nav">
       <a href="/index.html" class="nav__brand">
-        <img src="/logo.png" alt="Beis Hamedrash of Flatbush logo" class="nav__brand-mark" />
+        <img src="${logo.src}" alt="Beis Hamedrash of Flatbush logo" class="nav__brand-mark ${logo.modifierClass}" />
         <span class="nav__brand-text">
           Beis Hamedrash of Flatbush
           <span class="nav__brand-sub">BMF</span>

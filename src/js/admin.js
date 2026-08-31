@@ -114,6 +114,7 @@ function renderEventsTable() {
         <td>${ev.date}${ev.time ? " " + ev.time : ""}</td>
         <td>${escapeHtml(ev.title)}</td>
         <td>${escapeHtml(ev.category || "")}</td>
+        <td>${ev.audienceNashei ? "Yes" : ""}</td>
         <td class="admin-row-actions">
           <button class="btn btn--outline admin-btn-sm" data-edit="${ev.eventId}">Edit</button>
           <button class="btn btn--outline admin-btn-sm" data-delete="${ev.eventId}">Delete</button>
@@ -140,6 +141,7 @@ function startEditEvent(eventId) {
   form.date.value = ev.date || "";
   form.time.value = ev.time || "";
   form.category.value = ev.category || "";
+  form.audienceNashei.checked = Boolean(ev.audienceNashei);
   form.description.value = ev.description || "";
   document.getElementById("event-form-cancel").hidden = false;
   form.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -177,6 +179,7 @@ function initEventForm() {
       time: fd.get("time"),
       category: fd.get("category"),
       description: fd.get("description"),
+      audienceNashei: form.audienceNashei.checked,
     };
 
     try {

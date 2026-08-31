@@ -38,12 +38,14 @@ function renderEvent(ev) {
  * Fetches events and renders them into `container`.
  * @param {HTMLElement} container
  * @param {Object} [opts]
- * @param {string} [opts.categoryFilter] - only show events whose category
- *   contains this string (case-insensitive), e.g. "nashei"
+ * @param {"nashei-only"|"exclude-nashei"} [opts.audience] - filters on
+ *   the event's explicit `audienceNashei` flag (not category text):
+ *   "nashei-only" shows only Nashei-flagged events, "exclude-nashei"
+ *   hides them. Omit to show everything.
  * @param {string} [opts.emptyMessage]
  */
 export async function renderEventsList(container, opts = {}) {
-  const { categoryFilter, emptyMessage = "No upcoming events posted yet." } = opts;
+  const { audience, emptyMessage = "No upcoming events posted yet." } = opts;
 
   try {
     const res = await fetch(`${API_BASE}/events`);
@@ -60,11 +62,10 @@ export async function renderEventsList(container, opts = {}) {
       return new Date(y, m - 1, d) >= today;
     });
 
-    if (categoryFilter) {
-      const needle = categoryFilter.toLowerCase();
-      events = events.filter((ev) =>
-        (ev.category || "").toLowerCase().includes(needle)
-      );
+    if (audience === "nashei-only") {
+      events = events.filter((ev) => ev.audienceNashei === true);
+    } else if (audience === "exclude-nashei") {
+      events = events.filter((ev) => ev.audienceNashei !== true);
     }
 
     if (events.length === 0) {

@@ -46,6 +46,18 @@
   border-radius: 4px;
 }
 
+/* The Nashei logo is a wide, detailed circular badge with fine script
+   text - squeezed into the same 36x36 square as the main mark, its
+   width becomes the limiting dimension and it renders far too short.
+   Sized taller and non-square here so more of the badge is visible;
+   note the cursive text still won't be fully legible at nav-bar scale
+   regardless - only the flower colors read clearly at this size. */
+.nav__brand-mark--nashei {
+  width: auto;
+  height: 48px;
+  border-radius: 0;
+}
+
 .nav__links {
   display: flex;
   gap: var(--space-3);
