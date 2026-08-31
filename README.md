@@ -97,6 +97,20 @@ page's events section - it's excluded from the main Events page
 entirely. Category is still a separate free-text field for display
 (e.g. "Shiur", "Kiddush") and doesn't affect where the event shows up.
 
+**Shiurim:** shown in a sidebar next to the weekly schedule on the
+Zmanim page. Each entry is a title, a free-text schedule string (write
+it however reads best - "Sunday 8:00 AM" or "Nightly after Maariv"),
+who gives it, and an optional location.
+
+**Yom Tov Schedules:** shown below the weekly schedule on the Zmanim
+page. Each entry is a holiday name, an optional display date range,
+and a free-text schedule (one line per service is the natural way to
+write it, e.g. "Shacharis: 8:00 AM"). Deliberately not tied to the
+Schedule Rules engine below - Yom Tov davening varies too much in
+structure year to year (Rosh Hashana's two days and Musaf, Yom
+Kippur's Kol Nidrei and Neilah, etc.) to model generically, so this is
+just free text the admin updates before each Yom Tov.
+
 ## Schedule Rules (the zmanim engine)
 
 Nothing on the Zmanim page is hardcoded anymore. Every davening time -
@@ -126,6 +140,13 @@ timeframe wins. This is why the seed data ships with pairs like
 `friday-mincha-summer` / `friday-mincha-default` rather than one rule
 with an if/else baked in - it's genuinely two separate, independently
 editable rows.
+
+**Out-of-season columns disappear automatically:** the Late Maariv
+column on the weekday table only shows up if at least one day in the
+displayed week actually has an active `lateMaariv` rule. Give that
+rule an effective timeframe covering only the months it should run
+(e.g. not summer), and the column vanishes on its own outside that
+window - no separate toggle needed.
 
 **Seeding:** `npm run seed:schedule-rules` populates the table with
 the 13 default rules (matching the schedule as previously hardcoded,

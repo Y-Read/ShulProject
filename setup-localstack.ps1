@@ -116,6 +116,20 @@ lstk aws dynamodb create-table `
     --key-schema '[{\"AttributeName\":\"ruleId\",\"KeyType\":\"HASH\"}]' `
     --billing-mode PAY_PER_REQUEST | Out-Null
 
+Write-Step "Creating DynamoDB table: Shiurim..."
+lstk aws dynamodb create-table `
+    --table-name Shiurim `
+    --attribute-definitions '[{\"AttributeName\":\"shiurId\",\"AttributeType\":\"S\"}]' `
+    --key-schema '[{\"AttributeName\":\"shiurId\",\"KeyType\":\"HASH\"}]' `
+    --billing-mode PAY_PER_REQUEST | Out-Null
+
+Write-Step "Creating DynamoDB table: YomTovSchedules..."
+lstk aws dynamodb create-table `
+    --table-name YomTovSchedules `
+    --attribute-definitions '[{\"AttributeName\":\"yomTovId\",\"AttributeType\":\"S\"}]' `
+    --key-schema '[{\"AttributeName\":\"yomTovId\",\"KeyType\":\"HASH\"}]' `
+    --billing-mode PAY_PER_REQUEST | Out-Null
+
 # --- Route 53 ---
 Write-Step "Creating Route 53 hosted zone..."
 $callerRef = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds().ToString()

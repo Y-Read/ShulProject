@@ -343,10 +343,12 @@ export async function getWeeklySchedule(date) {
     !!shabbosMinchaLateRule && (shabbosMinchaLateRule.effective || {}).type !== "always";
 
   const weekdayRangeLabel = formatWeekdayRangeLabel(weekdaySunday);
+  const hasLateMaariv = days.some((d) => d.lateMaariv !== null);
 
   return {
     weekdayWeekLabel: weekdayRangeLabel,
     weekdays: days,
+    hasLateMaariv,
     friday: {
       day: "Friday",
       shacharis: resolveTimeString(rules, "shacharis", friday),

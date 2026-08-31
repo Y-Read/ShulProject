@@ -56,6 +56,20 @@ awslocal dynamodb create-table \
   --key-schema AttributeName=ruleId,KeyType=HASH \
   --billing-mode PAY_PER_REQUEST
 
+echo "== Creating DynamoDB table: Shiurim =="
+awslocal dynamodb create-table \
+  --table-name Shiurim \
+  --attribute-definitions AttributeName=shiurId,AttributeType=S \
+  --key-schema AttributeName=shiurId,KeyType=HASH \
+  --billing-mode PAY_PER_REQUEST
+
+echo "== Creating DynamoDB table: YomTovSchedules =="
+awslocal dynamodb create-table \
+  --table-name YomTovSchedules \
+  --attribute-definitions AttributeName=yomTovId,AttributeType=S \
+  --key-schema AttributeName=yomTovId,KeyType=HASH \
+  --billing-mode PAY_PER_REQUEST
+
 echo "== Creating Route 53 hosted zone =="
 awslocal route53 create-hosted-zone \
   --name shul-website.local \

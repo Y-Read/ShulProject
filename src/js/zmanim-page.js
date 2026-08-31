@@ -58,6 +58,9 @@ async function renderWeeklySchedule() {
   }
 
   const weekdayBody = document.querySelector("#weekday-schedule-table tbody");
+  const lateMaarivHeader = document.getElementById("late-maariv-header");
+  if (lateMaarivHeader) lateMaarivHeader.hidden = !schedule.hasLateMaariv;
+
   if (weekdayBody) {
     weekdayBody.innerHTML = schedule.weekdays
       .map(
@@ -67,7 +70,7 @@ async function renderWeeklySchedule() {
           <td>${d.shacharis}</td>
           <td>${d.mincha}</td>
           <td>${d.maariv}</td>
-          <td>${d.lateMaariv || "\u2014"}</td>
+          ${schedule.hasLateMaariv ? `<td>${d.lateMaariv || "\u2014"}</td>` : ""}
         </tr>
       `
       )
@@ -116,7 +119,72 @@ async function renderWeeklySchedule() {
   }
 }
 
+async function renderShiurim() {
+  const container = document.getElementById("shiurim-list");
+  if (!container) return;
+  try {
+    const res = await fetch("/api/shiurim");
+    if (!res.ok) throw new Error(`Request failed (${res.status})`);
+    const data = await res.json();
+    const shiurim = data.shiurim || [];
+    if (shiurim.length === 0) {
+      container.innerHTML = `<p class="schedule-note">No shiurim posted yet.</p>`;
+      return;
+    }
+    container.innerHTML = shiurim
+      .map(
+        (s) => `
+        <article class="shiur-card">
+          <h3>${escapeHtml(s.title)}</h3>
+          <span class="shiur-card__schedule">${escapeHtml(s.schedule)}</span>
+          ${s.maggidShiur ? `<p class="shiur-card__meta">Given by ${escapeHtml(s.maggidShiur)}</p>` : ""}
+          ${s.location ? `<p class="shiur-card__meta">${escapeHtml(s.location)}</p>` : ""}
+        </article>
+      `
+      )
+      .join("");
+  } catch {
+    container.innerHTML = `<p class="schedule-note">Shiurim aren't available right now.</p>`;
+  }
+}
+
+async function renderYomTov() {
+  const container = document.getElementById("yom-tov-list");
+  if (!container) return;
+  try {
+    const res = await fetch("/api/yom-tov");
+    if (!res.ok) throw new Error(`Request failed (${res.status})`);
+    const data = await res.json();
+    const schedules = data.schedules || [];
+    if (schedules.length === 0) {
+      container.innerHTML = `<p class="schedule-note">No Yom Tov schedules posted yet.</p>`;
+      return;
+    }
+    container.innerHTML = schedules
+      .map(
+        (yt) => `
+        <article class="yom-tov-card">
+          <h3>${escapeHtml(yt.holidayName)}</h3>
+          ${yt.dateRangeLabel ? `<span class="yom-tov-card__range">${escapeHtml(yt.dateRangeLabel)}</span>` : ""}
+          <p class="yom-tov-card__schedule">${escapeHtml(yt.scheduleText)}</p>
+        </article>
+      `
+      )
+      .join("");
+  } catch {
+    container.innerHTML = `<p class="schedule-note">Yom Tov schedules aren't available right now.</p>`;
+  }
+}
+
+function escapeHtml(str) {
+  const div = document.createElement("div");
+  div.textContent = str || "";
+  return div.innerHTML;
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   renderTodaysZmanim();
   renderWeeklySchedule();
+  renderShiurim();
+  renderYomTov();
 });

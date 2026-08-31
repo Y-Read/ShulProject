@@ -18,6 +18,8 @@ const loginFn = require("../functions/login");
 const eventsFn = require("../functions/events");
 const pagesFn = require("../functions/pages");
 const scheduleRulesFn = require("../functions/schedule-rules");
+const shiurimFn = require("../functions/shiurim");
+const yomTovFn = require("../functions/yom-tov");
 
 const app = express();
 app.use(cors());
@@ -88,6 +90,48 @@ app.put("/api/schedule-rules/:id", async (req, res) => {
 
 app.delete("/api/schedule-rules/:id", async (req, res) => {
   const result = await scheduleRulesFn.deleteRule(req.headers.authorization, req.params.id);
+  res.status(result.ok ? 200 : result.status).json(result.ok ? result : { error: result.error });
+});
+
+// --- Shiurim ---
+app.get("/api/shiurim", async (req, res) => {
+  const result = await shiurimFn.listShiurim();
+  res.status(200).json(result);
+});
+
+app.post("/api/shiurim", async (req, res) => {
+  const result = await shiurimFn.createShiur(req.headers.authorization, req.body);
+  res.status(result.ok ? 200 : result.status).json(result.ok ? result : { error: result.error });
+});
+
+app.put("/api/shiurim/:id", async (req, res) => {
+  const result = await shiurimFn.updateShiur(req.headers.authorization, req.params.id, req.body);
+  res.status(result.ok ? 200 : result.status).json(result.ok ? result : { error: result.error });
+});
+
+app.delete("/api/shiurim/:id", async (req, res) => {
+  const result = await shiurimFn.deleteShiur(req.headers.authorization, req.params.id);
+  res.status(result.ok ? 200 : result.status).json(result.ok ? result : { error: result.error });
+});
+
+// --- Yom Tov Schedules ---
+app.get("/api/yom-tov", async (req, res) => {
+  const result = await yomTovFn.listSchedules();
+  res.status(200).json(result);
+});
+
+app.post("/api/yom-tov", async (req, res) => {
+  const result = await yomTovFn.createSchedule(req.headers.authorization, req.body);
+  res.status(result.ok ? 200 : result.status).json(result.ok ? result : { error: result.error });
+});
+
+app.put("/api/yom-tov/:id", async (req, res) => {
+  const result = await yomTovFn.updateSchedule(req.headers.authorization, req.params.id, req.body);
+  res.status(result.ok ? 200 : result.status).json(result.ok ? result : { error: result.error });
+});
+
+app.delete("/api/yom-tov/:id", async (req, res) => {
+  const result = await yomTovFn.deleteSchedule(req.headers.authorization, req.params.id);
   res.status(result.ok ? 200 : result.status).json(result.ok ? result : { error: result.error });
 });
 

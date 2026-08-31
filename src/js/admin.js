@@ -93,6 +93,8 @@ function enterDashboard() {
   loadEvents();
   loadPages();
   loadRules();
+  loadShiurim();
+  loadYomTov();
 }
 
 // --- Events ---
@@ -495,6 +497,205 @@ function initRuleForm() {
   document.getElementById("rule-form-cancel").addEventListener("click", resetRuleForm);
 }
 
+// --- Shiurim ---
+
+let cachedShiurim = [];
+
+async function loadShiurim() {
+  const data = await apiFetch("/shiurim");
+  cachedShiurim = data.shiurim || [];
+  renderShiurimTable();
+}
+
+function renderShiurimTable() {
+  const tbody = document.querySelector("#shiurim-admin-table tbody");
+  tbody.innerHTML = cachedShiurim
+    .map(
+      (s) => `
+      <tr>
+        <td>${escapeHtml(s.title)}</td>
+        <td>${escapeHtml(s.schedule)}</td>
+        <td>${escapeHtml(s.maggidShiur || "")}</td>
+        <td class="admin-row-actions">
+          <button class="btn btn--outline admin-btn-sm" data-edit-shiur="${s.shiurId}">Edit</button>
+          <button class="btn btn--outline admin-btn-sm" data-delete-shiur="${s.shiurId}">Delete</button>
+        </td>
+      </tr>
+    `
+    )
+    .join("");
+
+  tbody.querySelectorAll("[data-edit-shiur]").forEach((btn) => {
+    btn.addEventListener("click", () => startEditShiur(btn.dataset.editShiur));
+  });
+  tbody.querySelectorAll("[data-delete-shiur]").forEach((btn) => {
+    btn.addEventListener("click", () => deleteShiur(btn.dataset.deleteShiur));
+  });
+}
+
+function startEditShiur(shiurId) {
+  const shiur = cachedShiurim.find((s) => s.shiurId === shiurId);
+  if (!shiur) return;
+  const form = document.getElementById("shiur-form");
+  form.shiurId.value = shiur.shiurId;
+  form.title.value = shiur.title || "";
+  form.schedule.value = shiur.schedule || "";
+  form.maggidShiur.value = shiur.maggidShiur || "";
+  form.location.value = shiur.location || "";
+  form.notes.value = shiur.notes || "";
+  document.getElementById("shiur-form-cancel").hidden = false;
+  form.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function deleteShiur(shiurId) {
+  if (!confirm("Delete this shiur?")) return;
+  try {
+    await apiFetch(`/shiurim/${shiurId}`, { method: "DELETE" });
+    await loadShiurim();
+  } catch (err) {
+    alert(`Failed to delete: ${err.message}`);
+  }
+}
+
+function resetShiurForm() {
+  const form = document.getElementById("shiur-form");
+  form.reset();
+  form.shiurId.value = "";
+  document.getElementById("shiur-form-cancel").hidden = true;
+}
+
+function initShiurForm() {
+  const form = document.getElementById("shiur-form");
+  const errorEl = document.getElementById("shiur-form-error");
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    errorEl.hidden = true;
+    const fd = new FormData(form);
+    const shiurId = fd.get("shiurId");
+    const payload = {
+      title: fd.get("title"),
+      schedule: fd.get("schedule"),
+      maggidShiur: fd.get("maggidShiur"),
+      location: fd.get("location"),
+      notes: fd.get("notes"),
+    };
+
+    try {
+      if (shiurId) {
+        await apiFetch(`/shiurim/${shiurId}`, { method: "PUT", body: JSON.stringify(payload) });
+      } else {
+        await apiFetch("/shiurim", { method: "POST", body: JSON.stringify(payload) });
+      }
+      resetShiurForm();
+      await loadShiurim();
+    } catch (err) {
+      errorEl.textContent = err.message;
+      errorEl.hidden = false;
+    }
+  });
+
+  document.getElementById("shiur-form-cancel").addEventListener("click", resetShiurForm);
+}
+
+// --- Yom Tov Schedules ---
+
+let cachedYomTov = [];
+
+async function loadYomTov() {
+  const data = await apiFetch("/yom-tov");
+  cachedYomTov = data.schedules || [];
+  renderYomTovTable();
+}
+
+function renderYomTovTable() {
+  const tbody = document.querySelector("#yomtov-admin-table tbody");
+  tbody.innerHTML = cachedYomTov
+    .map(
+      (yt) => `
+      <tr>
+        <td>${escapeHtml(yt.holidayName)}</td>
+        <td>${escapeHtml(yt.dateRangeLabel || "")}</td>
+        <td class="admin-row-actions">
+          <button class="btn btn--outline admin-btn-sm" data-edit-yomtov="${yt.yomTovId}">Edit</button>
+          <button class="btn btn--outline admin-btn-sm" data-delete-yomtov="${yt.yomTovId}">Delete</button>
+        </td>
+      </tr>
+    `
+    )
+    .join("");
+
+  tbody.querySelectorAll("[data-edit-yomtov]").forEach((btn) => {
+    btn.addEventListener("click", () => startEditYomTov(btn.dataset.editYomtov));
+  });
+  tbody.querySelectorAll("[data-delete-yomtov]").forEach((btn) => {
+    btn.addEventListener("click", () => deleteYomTov(btn.dataset.deleteYomtov));
+  });
+}
+
+function startEditYomTov(yomTovId) {
+  const yt = cachedYomTov.find((y) => y.yomTovId === yomTovId);
+  if (!yt) return;
+  const form = document.getElementById("yomtov-form");
+  form.yomTovId.value = yt.yomTovId;
+  form.holidayName.value = yt.holidayName || "";
+  form.dateRangeLabel.value = yt.dateRangeLabel || "";
+  form.sortDate.value = yt.sortDate || "";
+  form.scheduleText.value = yt.scheduleText || "";
+  document.getElementById("yomtov-form-cancel").hidden = false;
+  form.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function deleteYomTov(yomTovId) {
+  if (!confirm("Delete this Yom Tov schedule?")) return;
+  try {
+    await apiFetch(`/yom-tov/${yomTovId}`, { method: "DELETE" });
+    await loadYomTov();
+  } catch (err) {
+    alert(`Failed to delete: ${err.message}`);
+  }
+}
+
+function resetYomTovForm() {
+  const form = document.getElementById("yomtov-form");
+  form.reset();
+  form.yomTovId.value = "";
+  document.getElementById("yomtov-form-cancel").hidden = true;
+}
+
+function initYomTovForm() {
+  const form = document.getElementById("yomtov-form");
+  const errorEl = document.getElementById("yomtov-form-error");
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    errorEl.hidden = true;
+    const fd = new FormData(form);
+    const yomTovId = fd.get("yomTovId");
+    const payload = {
+      holidayName: fd.get("holidayName"),
+      dateRangeLabel: fd.get("dateRangeLabel"),
+      sortDate: fd.get("sortDate"),
+      scheduleText: fd.get("scheduleText"),
+    };
+
+    try {
+      if (yomTovId) {
+        await apiFetch(`/yom-tov/${yomTovId}`, { method: "PUT", body: JSON.stringify(payload) });
+      } else {
+        await apiFetch("/yom-tov", { method: "POST", body: JSON.stringify(payload) });
+      }
+      resetYomTovForm();
+      await loadYomTov();
+    } catch (err) {
+      errorEl.textContent = err.message;
+      errorEl.hidden = false;
+    }
+  });
+
+  document.getElementById("yomtov-form-cancel").addEventListener("click", resetYomTovForm);
+}
+
 // --- Utility ---
 
 function escapeHtml(str) {
@@ -507,6 +708,8 @@ document.addEventListener("DOMContentLoaded", () => {
   initLogin();
   initEventForm();
   initRuleForm();
+  initShiurForm();
+  initYomTovForm();
   if (getToken()) {
     enterDashboard();
   } else {

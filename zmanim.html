@@ -35,63 +35,81 @@
     </section>
 
     <section class="section section--stone">
+      <div class="container schedule-layout">
+        <div class="schedule-main">
+          <h2>Weekly Davening Schedule</h2>
+          <p class="schedule-note" id="weekday-range-note"></p>
+          <p class="schedule-note">
+            Weekday Mincha/Maariv is set once per week based on that
+            week's sunset times. A separate Late Maariv is offered in
+            season for those davening later. After Thursday night
+            Maariv, this table shifts to show next week.
+          </p>
+          <div class="table-wrap">
+            <table class="schedule-table" id="weekday-schedule-table">
+              <thead>
+                <tr>
+                  <th scope="col">Day</th>
+                  <th scope="col">Shacharis</th>
+                  <th scope="col">Mincha</th>
+                  <th scope="col">Maariv</th>
+                  <th scope="col" id="late-maariv-header">Late Maariv</th>
+                </tr>
+              </thead>
+              <tbody><!-- populated by src/js/zmanim-page.js --></tbody>
+            </table>
+          </div>
+
+          <h3 class="friday-heading">Erev Shabbos</h3>
+          <div class="table-wrap">
+            <table class="schedule-table" id="friday-schedule-table">
+              <thead>
+                <tr>
+                  <th scope="col">Shacharis</th>
+                  <th scope="col">Licht Bentchen</th>
+                  <th scope="col">Mincha</th>
+                </tr>
+              </thead>
+              <tbody><!-- populated by src/js/zmanim-page.js --></tbody>
+            </table>
+          </div>
+          <p class="schedule-note" id="friday-season-note"></p>
+
+          <h3 class="friday-heading">Shabbos</h3>
+          <div class="table-wrap">
+            <table class="schedule-table" id="shabbos-schedule-table">
+              <thead>
+                <tr>
+                  <th scope="col">Shacharis</th>
+                  <th scope="col">Mincha (early)</th>
+                  <th scope="col">Mincha (late)</th>
+                  <th scope="col">End of Shabbos</th>
+                </tr>
+              </thead>
+              <tbody><!-- populated by src/js/zmanim-page.js --></tbody>
+            </table>
+          </div>
+          <p class="schedule-note" id="shabbos-season-note"></p>
+          <p class="schedule-note">
+            End of Shabbos is shown based on that week's shkia.
+          </p>
+        </div>
+
+        <aside class="schedule-sidebar">
+          <h2>Shiurim</h2>
+          <div id="shiurim-list" class="shiurim-list">
+            <p class="schedule-note">Loading&hellip;</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section">
       <div class="container">
-        <h2>Weekly Davening Schedule</h2>
-        <p class="schedule-note" id="weekday-range-note"></p>
-        <p class="schedule-note">
-          Weekday Mincha/Maariv is set once per week based on that
-          week's sunset times, and a separate Late Maariv is offered
-          for those davening later. After Thursday night Maariv, this
-          table shifts to show next week.
-        </p>
-        <div class="table-wrap">
-          <table class="schedule-table" id="weekday-schedule-table">
-            <thead>
-              <tr>
-                <th scope="col">Day</th>
-                <th scope="col">Shacharis</th>
-                <th scope="col">Mincha</th>
-                <th scope="col">Maariv</th>
-                <th scope="col">Late Maariv</th>
-              </tr>
-            </thead>
-            <tbody><!-- populated by src/js/zmanim-page.js --></tbody>
-          </table>
+        <h2>Yom Tov Davening Schedules</h2>
+        <div id="yom-tov-list" class="yom-tov-list">
+          <p class="schedule-note">Loading&hellip;</p>
         </div>
-
-        <h3 class="friday-heading">Erev Shabbos</h3>
-        <div class="table-wrap">
-          <table class="schedule-table" id="friday-schedule-table">
-            <thead>
-              <tr>
-                <th scope="col">Shacharis</th>
-                <th scope="col">Licht Bentchen</th>
-                <th scope="col">Mincha</th>
-              </tr>
-            </thead>
-            <tbody><!-- populated by src/js/zmanim-page.js --></tbody>
-          </table>
-        </div>
-        <p class="schedule-note" id="friday-season-note"></p>
-
-        <h3 class="friday-heading">Shabbos</h3>
-        <div class="table-wrap">
-          <table class="schedule-table" id="shabbos-schedule-table">
-            <thead>
-              <tr>
-                <th scope="col">Shacharis</th>
-                <th scope="col">Mincha (early)</th>
-                <th scope="col">Mincha (late)</th>
-                <th scope="col">End of Shabbos</th>
-              </tr>
-            </thead>
-            <tbody><!-- populated by src/js/zmanim-page.js --></tbody>
-          </table>
-        </div>
-        <p class="schedule-note" id="shabbos-season-note"></p>
-        <p class="schedule-note">
-          End of Shabbos is shown based on that week's shkia.
-        </p>
       </div>
     </section>
   </main>

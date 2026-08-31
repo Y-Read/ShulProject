@@ -80,3 +80,95 @@
 .schedule-table tbody tr:last-child td {
   border-bottom: none;
 }
+
+/* Weekly schedule main + Shiurim sidebar layout */
+.schedule-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.schedule-sidebar {
+  position: sticky;
+  top: calc(var(--space-2) + 60px);
+  background: var(--color-parchment);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  padding: var(--space-3);
+}
+
+.shiurim-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.shiur-card {
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-line);
+}
+.shiur-card:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.shiur-card h3 {
+  font-size: var(--text-base);
+  margin-bottom: 0.2rem;
+}
+
+.shiur-card__schedule {
+  font-family: var(--font-data);
+  font-size: var(--text-xs);
+  color: var(--color-brass);
+  display: block;
+  margin-bottom: 0.2rem;
+}
+
+.shiur-card__meta {
+  font-size: var(--text-xs);
+  color: var(--color-ink);
+  opacity: 0.75;
+  margin: 0;
+}
+
+@media (max-width: 900px) {
+  .schedule-layout {
+    grid-template-columns: 1fr;
+  }
+  .schedule-sidebar {
+    position: static;
+  }
+}
+
+/* Yom Tov schedules */
+.yom-tov-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-3);
+}
+
+.yom-tov-card {
+  padding: var(--space-3);
+  background: var(--color-stone);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+}
+
+.yom-tov-card__range {
+  font-family: var(--font-data);
+  font-size: var(--text-xs);
+  color: var(--color-brass);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  display: block;
+  margin-bottom: 0.4rem;
+}
+
+.yom-tov-card__schedule {
+  font-family: var(--font-data);
+  font-size: var(--text-sm);
+  white-space: pre-line;
+  margin: 0;
+}
