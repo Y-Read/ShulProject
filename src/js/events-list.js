@@ -1,4 +1,4 @@
-const API_BASE = "/api";
+import { API_BASE } from "./api-base.js";
 
 function formatEventDate(dateStr) {
   if (!dateStr) return "";

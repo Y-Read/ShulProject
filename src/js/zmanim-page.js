@@ -1,3 +1,4 @@
+import { API_BASE } from "./api-base.js";
 import { getTodaysZmanim, getWeeklySchedule, SHUL_TZID } from "./zmanim.js";
 
 const ZMAN_LABELS = [
@@ -123,7 +124,7 @@ async function renderShiurim() {
   const container = document.getElementById("shiurim-list");
   if (!container) return;
   try {
-    const res = await fetch("/api/shiurim");
+    const res = await fetch(`${API_BASE}/shiurim`);
     if (!res.ok) throw new Error(`Request failed (${res.status})`);
     const data = await res.json();
     const shiurim = data.shiurim || [];
@@ -152,7 +153,7 @@ async function renderYomTov() {
   const container = document.getElementById("yom-tov-list");
   if (!container) return;
   try {
-    const res = await fetch("/api/yom-tov");
+    const res = await fetch(`${API_BASE}/yom-tov`);
     if (!res.ok) throw new Error(`Request failed (${res.status})`);
     const data = await res.json();
     const schedules = data.schedules || [];

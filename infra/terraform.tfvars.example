@@ -1,0 +1,3 @@
+# Copy to terraform.tfvars (git-ignored). Set the secret via env var instead:
+#   $env:TF_VAR_jwt_secret = "<long random string>"
+budget_email = "bmfshul@bmfshul.org"

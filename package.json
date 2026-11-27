@@ -10,19 +10,21 @@
     "seed:admin": "node functions/seed-admin.js",
     "seed:schedule-rules": "node functions/seed-schedule-rules.js",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:lambda": "esbuild functions/router.js --bundle --platform=node --target=node22 --format=cjs --outfile=infra/build/router/index.js"
   },
   "devDependencies": {
-    "vite": "^5.4.0",
-    "concurrently": "^8.2.2"
+    "concurrently": "^8.2.2",
+    "esbuild": "^0.28.2",
+    "vite": "^8.4.0"
   },
   "dependencies": {
-    "@hebcal/core": "^5.7.0",
     "@aws-sdk/client-dynamodb": "^3.600.0",
     "@aws-sdk/lib-dynamodb": "^3.600.0",
-    "express": "^4.19.2",
+    "@hebcal/core": "^5.7.0",
+    "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
-    "jsonwebtoken": "^9.0.2",
-    "bcryptjs": "^2.4.3"
+    "express": "^4.19.2",
+    "jsonwebtoken": "^9.0.2"
   }
 }

@@ -1,4 +1,4 @@
-const API_BASE = "/api";
+import { API_BASE } from "./api-base.js";
 const TOKEN_KEY = "bmf_admin_token";
 const TOKEN_EMAIL_KEY = "bmf_admin_email";
 

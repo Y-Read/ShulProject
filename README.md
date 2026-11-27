@@ -188,3 +188,7 @@ for the Phase 5 API Gateway + real-AWS deployment steps).
 Donations page - fund descriptions plus a link/embed to the shul's
 ShulCloud-hosted donation page. Needs the ShulCloud subdomain/embed
 code from whoever manages the shul's ShulCloud account.
+
+## Production deploy
+See [DEPLOY.md](DEPLOY.md): Amplify Hosting for the frontend, Terraform (`infra/`) for
+DynamoDB + one Lambda behind a Function URL. `VITE_API_BASE` points the frontend at the API.

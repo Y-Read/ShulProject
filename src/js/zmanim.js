@@ -27,7 +27,7 @@ export const SHUL_LAT = 40.614636;
 export const SHUL_LON = -73.945195;
 export const SHUL_TZID = "America/New_York";
 
-const API_BASE = "/api";
+import { API_BASE } from "./api-base.js";
 
 // ---------------------------------------------------------------
 // Low-level hebcal / date helpers

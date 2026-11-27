@@ -5,3 +5,8 @@ dist/
 localstack-data/
 *.log
 .DS_Store
+
+infra/build/
+infra/.terraform/
+infra/*.tfstate*
+infra/terraform.tfvars

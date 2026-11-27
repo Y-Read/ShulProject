@@ -7,7 +7,7 @@
  * fallback, not an error state.
  */
 
-const API_BASE = "/api";
+import { API_BASE } from "./api-base.js";
 
 async function loadSection(el) {
   const key = el.dataset.sectionKey;
